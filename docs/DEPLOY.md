@@ -177,26 +177,49 @@ https://github.com/YOUR-NAME/afta10.git` and then `git push -u origin main`.
 
 ---
 
-## Before vendor and master accounts go live on Vercel
+## Permanent database (Turso)
 
-The vendor accounts, master/staff accounts and product photos keep data on the server. On your own computer that is a
-file in `data/` and pictures in `storage/`. **Vercel does not keep files between requests**, so before merging the
-`vendor-accounts` work into `main` (which publishes to the live site) you need:
+Without a permanent database the live site runs in **test mode** (below): accounts live in a temporary file on each
+Vercel server and vanish when Vercel starts fresh servers. With Turso connected, every server shares one database
+that is never wiped.
 
-1. **A hosted database.** The code already supports libsql/Turso (free starter plan): create a database there, then add
-   `DATABASE_URL` (the `libsql://…` address) and `DATABASE_AUTH_TOKEN` in Vercel → Project → Settings → Environment Variables.
-2. **Create the tables** once, from your computer, pointing at that database:
-   `DATABASE_URL=libsql://… DATABASE_AUTH_TOKEN=… npm run db:migrate`
-3. **Create your one master account** the same way: put `MASTER_EMAIL`, `MASTER_NAME`, `MASTER_PASSWORD` and the two
-   database values in `.env.local`, run `npm run master:create`, then delete `MASTER_PASSWORD`. Never run `npm run db:seed`
-   against the live database: it adds demo accounts with public passwords.
-4. **Picture storage.** Swap `src/lib/storage.ts` to a cloud store (e.g. Vercel Blob or Cloudflare R2) so uploads survive.
-5. **An email service** (e.g. Resend) in `src/lib/providers/email.ts`, so vendors actually receive their sign-up codes.
+**Cost:** Turso's free plan (100 databases, 5 GB, 500 million rows read and 10 million rows written a month) is far
+more than Afta 10 needs for now. Check turso.tech/pricing for the current numbers.
 
-Until then, try the accounts on your own computer (`npm run setup`, then `npm run dev`) or on the Vercel **preview link**
-of the pull request. Previews set themselves up with the demo accounts from the README (a temporary database that
-resets whenever Vercel starts a fresh server), so anything you create there is wiped from time to time.
+### What the code does by itself once Turso is connected
 
+- **Before every build** (`npm run vercel-build`, set in `vercel.json`) it creates or updates the tables. If that
+  fails, the build stops and the live site keeps the previous version.
+- **When a server starts** (`src/instrumentation.ts`) it adds your master account and the sample vendor from the
+  private passwords in Vercel (`MASTER_EMAIL`, `MASTER_NAME`, `MASTER_PASSWORD`, `DEMO_VENDOR_PASSWORD`), **only if
+  they don't exist yet**. Existing accounts are never changed. Public demo passwords are never used on the live site.
+- It reads either `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` (what the Vercel integration creates) or
+  `DATABASE_URL` / `DATABASE_AUTH_TOKEN`.
+- Sign-up codes keep showing on screen until a real email service is connected (`EMAIL_PROVIDER`), so vendors can
+  still finish signing up.
+
+### Steps (about 10 minutes)
+
+1. In Vercel open the **afta10** project → **Storage** tab → **Create Database** (or **Browse Marketplace**) →
+   **Turso Cloud** → **Continue**. Accept creating a Turso account through Vercel and choose the **Free** plan.
+2. **Live database:**
+   - Name: `afta10-live`
+   - Region: the one closest to **Washington, D.C. / US East (Virginia)**. The site's servers run there (`iad1`),
+     so a nearby database keeps pages fast.
+   - When asked which environments to connect, tick **Production only** (untick Preview and Development).
+   - Leave the environment variable prefix as suggested, so the names are `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`.
+3. **Preview database** (for test links, so testing never touches real accounts): repeat step 2 with the name
+   `afta10-preview`, the same region, and **Preview only**. If Vercel refuses because the names already exist, skip
+   this step: preview links then keep using a temporary demo database, as they do today.
+4. **Deployments** → **⋯** on the newest one → **Redeploy**. Vercel creates the tables during the build.
+5. Sign in at `/admin/login` with your master email and password, and check `/admin`.
+
+Never run `npm run db:seed` against the live database: it adds demo accounts with public passwords.
+
+### If you change your master email later
+
+The master is created only once. Changing `MASTER_EMAIL` in Vercel afterwards does nothing; ask Claude to help change
+it in the database.
 
 ---
 
@@ -220,4 +243,4 @@ In Vercel → **afta10** → **Settings** → **Environment Variables**, add the
 Then redeploy (Deployments → ⋯ → Redeploy) so the live site picks them up. Sign in at `/admin/login` (master) or
 `/vendor-account/login` (sample vendor). Because data resets, anything created on the live test site can disappear.
 
-To leave test mode, set up the hosted database in the section above and add `DATABASE_URL` and `DATABASE_AUTH_TOKEN`.
+To leave test mode, connect Turso as in "Permanent database (Turso)" above.

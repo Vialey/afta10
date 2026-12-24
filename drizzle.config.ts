@@ -1,11 +1,12 @@
 import { defineConfig } from "drizzle-kit";
+import { configuredDatabase } from "./src/lib/env";
 
 export default defineConfig({
   schema: "./src/db/schema.ts",
   out: "./drizzle",
   dialect: "turso",
   dbCredentials: {
-    url: process.env.DATABASE_URL ?? "file:./data/afta10.db",
-    authToken: process.env.DATABASE_AUTH_TOKEN,
+    url: configuredDatabase()?.url ?? "file:./data/afta10.db",
+    authToken: configuredDatabase()?.authToken,
   },
 });
