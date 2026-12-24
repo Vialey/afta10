@@ -1,5 +1,8 @@
 # Roadmap
 
+**Next tasks:** see the ordered list at the end of `docs/HANDOFF.md` (permanent database, cloud photos, email,
+password changes, then customers and orders in the database).
+
 **Status (Dec 24, 2026):** vendor accounts, master/staff accounts, product photos and colours, the vendor sales dashboard
 and the activity log are real and stored in the database (parts of M3, M5, M6). The customer shop, cart, checkout and orders are
 still the browser-only demo. Next: customers and orders in the database, ordering from real vendor products.

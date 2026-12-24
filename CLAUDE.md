@@ -9,6 +9,9 @@ The founder is building this step by step and is still confirming several busine
 (see `docs/DECISIONS.md`). Build so those can change without rewrites. Explain choices in plain
 language: the founder is learning and will maintain this.
 
+**Start here:** `docs/HANDOFF.md` lists the founder's latest requests, what was built, known limitations and the next
+tasks in order.
+
 ## Current state (Dec 24, 2026)
 
 Two layers live side by side:
@@ -45,6 +48,7 @@ database, and ordering from real vendor products.
 
 ## Reference material
 
+- `docs/HANDOFF.md` — latest hand-off: requests, what was delivered, limitations, next tasks.
 - `docs/PLAN.md` — full product plan (roles, pages, search, payments, ID checks, chat rules, legal).
 - `docs/ROADMAP.md` — milestones in build order. Work one milestone at a time.
 - `docs/DECISIONS.md` — decided, assumed and open questions. Update it when something changes.
@@ -80,14 +84,15 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 7. **Role checks on the server for every action** (customer, vendor, rider, admin). Never trust the client.
    Staff actions go through `whyNot()` in `src/lib/auth/permissions.ts` and are written to `audit_log`.
    Load signed-in users with `requireUser` / `loadVendor`; never export helpers that return user rows from a `"use server"` file.
+8. Secrets in `.env` or Vercel environment variables, never committed or printed. Keep `.env.example` up to date.
 9. **Exactly one master account.** Created only by `npm run master:create`, never from the website. Nobody, including the master,
    can block, remove or change it from the app. Only the master creates staff, sets their permissions, or acts on staff.
 10. **Vendor privacy:** legal name, date of birth and street address are visible to the vendor and staff only, never on public pages.
-8. Secrets in `.env` (never committed). Keep `.env.example` up to date.
 
 ## How to work in this repo
 
 - Before a milestone, read the relevant parts of `docs/PLAN.md` and `docs/ROADMAP.md`, propose a short plan, wait for approval.
 - Small, reviewable steps. Run `npm test`, `npm run typecheck` and `npm run lint` before saying something is done.
 - Commit after each working step with a clear message.
+- Work on a branch and open a pull request; check its Vercel preview before merging. Merging into `main` publishes the live site.
 - Ask before adding a paid service or a heavy dependency.
