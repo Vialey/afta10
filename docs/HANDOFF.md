@@ -1,0 +1,125 @@
+# Hand-off to Claude Code — 24 December 2026
+
+This file records what the founder (Vialey) asked for on 24 Dec 2026, what was built, how it was checked,
+what is still temporary, and what to do next. Read it with `CLAUDE.md`, `docs/ROADMAP.md` and `docs/DEPLOY.md`.
+
+## Where things stand
+
+- **Repository:** `Vialey/afta10` (public). `main` deploys automatically to the live site, **https://afta10.vercel.app**.
+- **Merged today:** pull request #2, "Vendor accounts, master account and staff permissions, sales dashboard".
+- **Live site mode:** "test mode": no hosted database yet. Each Vercel server keeps a temporary SQLite file in `/tmp`,
+  created at start-up by `src/instrumentation.ts`. Only two accounts are created there, from Vercel environment variables
+  (Production): the master (`MASTER_EMAIL`, `MASTER_NAME`, `MASTER_PASSWORD`) and the sample vendor `vendor@afta10.test`
+  (`DEMO_VENDOR_PASSWORD`). All four are set. Never print, log or commit their values.
+- **Preview links** (pull requests): same temporary database, filled with the public demo accounts listed in the README.
+
+## Today's requests and what was delivered
+
+### 1. Vendor accounts with a unique email
+**Asked:** a login system for vendors: sign up with a unique email address, their name as on their ID or passport, their
+birth date and the address of the business. Label it "Vendor account".
+
+**Built:**
+- `/vendor-account/signup`, `/vendor-account/login`, `/vendor-account/verify` (6-digit email code).
+- One account per email: stored lowercased, unique index `users_email_unique`, duplicate check with a friendly message.
+- Legal name (full name, at least two words), date of birth (18+, `ageOn` in `src/lib/validation.ts`), business name,
+  street address (private), town/district (public).
+- Passwords: scrypt (`src/lib/auth/password.ts`), 10+ characters with letters and a number; 5 failed sign-ins lock the
+  account for 15 minutes; sessions are httpOnly cookies with only a sha256 hash stored (`src/lib/auth/session.ts`).
+- Every signed-in vendor page carries the **Vendor account** label (`src/app/vendor-account/(app)/layout.tsx`).
+- New vendors are **pending**; their store is hidden until staff approve them.
+
+### 2. Photo uploads and background colours
+**Asked:** vendors can upload pictures and have basic control of the background colours behind their products, using
+strong colours or a hint of them, in the site's colour scheme (purple, blue, brown, red, yellow, etc.).
+
+**Built:**
+- Product photos and a store logo (`src/lib/storage.ts`): JPEG/PNG/WebP only, checked by the file's actual bytes, 5 MB
+  max, random file names, served by `/media/[name]`. A picture is public only once its vendor is approved and active.
+- Palette of 11 colours in `src/lib/palette.ts` (night blue, sun yellow, purple, blue, teal, green, brown, orange, red,
+  pink, soft grey). Each has a soft tint (behind pictures) and a strong accent (store banner).
+- Store colour on `/vendor-account/store`; per-product colour or "use my store colour" in the product form, with a live
+  preview of the customer view.
+
+### 3. Vendor sales dashboard with a date range
+**Asked:** a dashboard showing their sales and basic statistics over periods they choose with a date range.
+
+**Built:** `/vendor-account` (`src/app/vendor-account/(app)/page.tsx`, logic in `src/lib/stats.ts`):
+- From/To date pickers plus Last 7 / 30 / 90 days and This month.
+- Sales, orders, cancelled, average order, items sold, change against the previous period of the same length.
+- Sales-by-day chart (with a table view), orders-by-hour chart (busiest hour highlighted), top products.
+- All dates in St. Vincent time (UTC-4); late-night orders land on the right calendar day.
+- Sales data today is **sample data** (`orders.is_sample = true`) for the sample vendor. Real orders come with the
+  customer-orders milestone.
+
+### 4. One master account with control over all accounts
+**Asked:** one master account that decides who can remove people from the system, block them, and has administrative
+rights; the master controls all other accounts.
+
+**Built:** `/admin` (`src/app/admin/`), rules in `src/lib/auth/permissions.ts` (`whyNot`, tested):
+- Exactly one master. Created only by `npm run master:create` (or, in live test mode, from the Vercel variables), never
+  from the website. Nobody, the master included, can block, remove or change it from the app.
+- The master creates **staff** accounts and ticks their permissions: block/unblock vendors, remove vendors, manage
+  operations (approve/reject vendors). Staff cannot act on the master or on each other; only the master manages staff.
+- Accounts list with search and filters; block, unblock, remove (soft: sales kept), restore, approve, reject, each
+  with an optional reason. Blocking or removing signs the person out everywhere at once.
+- Activity log (`audit_log`) of every staff action, not editable from the app.
+
+### 5. Put it on GitHub and Vercel, test it once, then make it live
+**Asked:** upgrade the GitHub repository, pass the updates to Vercel, test on the site, then put it on the live website.
+
+**Done:**
+- Work went through pull request #2 with Vercel preview builds; the first preview failed (database opened at build
+  time), fixed by opening the connection lazily (`src/db/client.ts`).
+- Preview mode and live test mode added (`src/instrumentation.ts`, `src/db/seed.ts`, `src/lib/env.ts`).
+- Founder chose "test mode now" and "sample vendor with my own password"; set the four Production variables; PR #2
+  was merged and deployed. Start-up logs confirmed the master and sample vendor were created.
+
+## How it was checked
+
+- `npm test`: 28 unit tests (permissions, passwords, stats, uploads, sign-up checks, search, hours, fees, chat filter).
+- Browser test, 34 checks (local and preview mode): sign-up errors, email code, product with photo and colour,
+  fake image refused, dashboard ranges, approve/block, blocked vendor signed out, limited staff, forged request to block
+  the master refused, activity log.
+- Live-site simulation, 11 checks: public demo passwords refused on production, private master and vendor passwords
+  work, email codes on screen, photos private until approval.
+- `npm run typecheck`, `npm run lint`, `npm run build` clean.
+
+## Known limitations (be honest with the founder about these)
+
+1. **Test mode is not permanent.** Data resets when Vercel starts fresh servers, and Vercel ran two servers at once
+   after the deploy, each with its own database, so a sign-in can "disappear" between requests. Fix: hosted database.
+2. **No real email.** Codes show on screen in test mode (`src/lib/providers/email.ts` is a console mock).
+3. **Photos live in `/tmp` on Vercel** and vanish on reset. Fix: cloud storage.
+4. **The customer shop is still the browser-only demo** (`src/store/AppStore.tsx`, sample data in `src/lib/data.ts`).
+   Vendor products appear on the home page shelf and store pages but cannot be ordered yet.
+5. Staff accounts get a temporary password from the master; there is no "change password" or "forgot password" yet.
+6. Vendors' legal name/ID are typed, not verified; the plan is a KYC provider check before approval.
+
+## Next tasks, in order
+
+Work on a branch and open a pull request for each; check the Vercel preview before merging into `main`.
+Ask the founder before adding any paid service.
+
+1. **Permanent database.** Create a Turso (hosted libsql) database; add `DATABASE_URL` and `DATABASE_AUTH_TOKEN` in Vercel
+   (Production, and a separate one for Preview); run `npm run db:migrate` and `npm run master:create` against it.
+   Done when the live site keeps accounts across redeploys and between requests.
+2. **Cloud photo storage.** Replace the file writes in `src/lib/storage.ts` with Vercel Blob or Cloudflare R2, keeping the
+   byte check, size limit and "public only when approved" rule.
+3. **Real email** for sign-up codes (e.g. Resend) behind `EmailProvider`; stop showing codes on screen on production.
+4. **Password changes:** "change password" for everyone, "forgot password" by email code, and force staff to change
+   their temporary password on first sign-in.
+5. **Customers and orders in the database** (roadmap M3–M5): customer accounts (Google sign-in), cart and checkout on
+   the server, orders against real vendor products, vendor order queue, so the sales dashboard shows real sales.
+6. Vendor ID check before approval, using the `KycProvider` interface.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm install` | Install packages |
+| `npm run setup` | Create the local database in `./data` and load demo accounts and sample sales |
+| `npm run dev` | Run at http://localhost:3000 |
+| `npm test` / `npm run typecheck` / `npm run lint` | Checks to run before every pull request |
+| `npm run master:create` | Create the one master account (reads `MASTER_*` from `.env.local`) |
+| `npm run db:generate` | Make a migration after editing `src/db/schema.ts` |
