@@ -11,6 +11,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["@libsql/client", "libsql"],
+  // Ship the database migration files with the server, so previews can create their tables.
+  outputFileTracingIncludes: { "/**": ["./drizzle/**/*"] },
   experimental: {
     // Product photos up to 5 MB, plus the rest of the form.
     serverActions: { bodySizeLimit: "6mb" },

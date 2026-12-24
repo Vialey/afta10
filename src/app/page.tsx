@@ -9,6 +9,7 @@ import { db, products, users, vendorProfiles } from "@/db";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
+  // If the database isn't reachable, the shop still opens; the vendor shelf is just left out.
   const rows = await db
     .select({ product: products, profile: vendorProfiles })
     .from(products)
@@ -17,7 +18,11 @@ export default async function HomePage() {
     .where(and(eq(products.archived, false), eq(vendorProfiles.approval, "approved"), eq(users.status, "active")))
     .orderBy(desc(products.createdAt))
     .limit(12)
-    .all();
+    .all()
+    .catch((e) => {
+      console.error("Vendor shelf skipped:", e instanceof Error ? e.message : e);
+      return [];
+    });
 
   const shelf = rows.length ? (
     <section className="mt-8">

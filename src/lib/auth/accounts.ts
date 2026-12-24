@@ -3,6 +3,7 @@ import "server-only";
 import { createHash, randomInt, randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { db, emailCodes, users, type User } from "@/db";
+import { isDemoEnvironment } from "@/lib/env";
 import { email as emailProvider } from "@/lib/providers/email";
 import { hashPassword, verifyPassword } from "./password";
 
@@ -66,7 +67,7 @@ export async function signIn(emailInput: string, password: string, roles: User["
 
 const hashCode = (code: string) => createHash("sha256").update(code).digest("hex");
 
-/** Sends a 6-digit code. Returns the code only in development, so the page can show it. */
+/** Sends a 6-digit code. Returns the code only in development and previews, so the page can show it. */
 export async function sendEmailCode(user: User): Promise<string | null> {
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
   await db.delete(emailCodes).where(eq(emailCodes.userId, user.id));
@@ -77,7 +78,7 @@ export async function sendEmailCode(user: User): Promise<string | null> {
     expiresAt: new Date(Date.now() + CODE_MINUTES * 60_000),
   });
   await emailProvider.send(user.email, "Your Afta 10 code", `Your Afta 10 verification code is ${code}. It expires in ${CODE_MINUTES} minutes.`);
-  return process.env.NODE_ENV === "production" ? null : code;
+  return isDemoEnvironment() ? code : null;
 }
 
 export async function checkEmailCode(userId: string, code: string): Promise<string | null> {

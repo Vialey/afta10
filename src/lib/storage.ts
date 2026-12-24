@@ -5,9 +5,11 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { scratchDir } from "./env";
 
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
-const DIR = path.join(process.cwd(), "storage", "uploads");
+// On Vercel only /tmp is writable (and temporary), so previews keep pictures there.
+const DIR = scratchDir() ? path.join(scratchDir()!, "afta10-uploads") : path.join(process.cwd(), "storage", "uploads");
 
 export type ImageKind = "jpg" | "png" | "webp";
 

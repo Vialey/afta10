@@ -29,6 +29,10 @@ Two layers live side by side:
 - Uploads: `src/lib/storage.ts` checks real image bytes, 5 MB max, random names, saved in `storage/uploads/`, served by `/media/[name]`.
   Before launch, move to cloud storage.
 - Scripts: `npm run setup` (migrate + demo data), `npm run master:create`, `npm run db:generate` after schema changes.
+- **Vercel previews** (`VERCEL_ENV=preview`, no `DATABASE_URL`): `src/instrumentation.ts` creates a temporary database in `/tmp`
+  and loads the demo accounts (`src/db/seed.ts`) when a server starts; uploads go to `/tmp` too; email codes show on screen.
+  Data resets whenever Vercel starts a new server. Never on production (`VERCEL_ENV=production` refuses demo data).
+- `src/db/client.ts` opens the connection lazily (builds need no database); app code imports `@/db` (server-only).
 
 **Still browser-only demo (localStorage, `src/store/AppStore.tsx`):** the customer shop built on sample data in `src/lib/data.ts`:
 cart, checkout steps (mock payment/KYC/SMS providers), orders, chat filter, demo clock. `/vendor-dashboard` is the "demo order desk"
@@ -54,7 +58,7 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 - Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS 4. Customer site, vendor dashboard and admin live in one app.
 - Drizzle ORM + libsql (SQLite locally). Own session-based auth (no Auth.js yet); Google sign-in for customers still to add.
 - Planned: Meilisearch behind a `SearchService` interface; SMS phone verification; real email, payment and ID-check providers.
-- Tests: Vitest (`npm test`) for logic in `src/lib` (26 tests). Add Playwright for the main flows.
+- Tests: Vitest (`npm test`) for logic in `src/lib` (28 tests). Add Playwright for the main flows.
 
 ## Non-negotiable rules
 

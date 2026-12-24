@@ -193,5 +193,6 @@ file in `data/` and pictures in `storage/`. **Vercel does not keep files between
 4. **Picture storage.** Swap `src/lib/storage.ts` to a cloud store (e.g. Vercel Blob or Cloudflare R2) so uploads survive.
 5. **An email service** (e.g. Resend) in `src/lib/providers/email.ts`, so vendors actually receive their sign-up codes.
 
-Until then, try the accounts on your own computer (`npm run setup`, then `npm run dev`) or on the Vercel preview link
-for the pull request, knowing the preview can't save accounts.
+Until then, try the accounts on your own computer (`npm run setup`, then `npm run dev`) or on the Vercel **preview link**
+of the pull request. Previews set themselves up with the demo accounts from the README (a temporary database that
+resets whenever Vercel starts a fresh server), so anything you create there is wiped from time to time.
