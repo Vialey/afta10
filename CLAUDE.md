@@ -9,24 +9,31 @@ The founder is building this step by step and is still confirming several busine
 (see `docs/DECISIONS.md`). Build so those can change without rewrites. Explain choices in plain
 language: the founder is learning and will maintain this.
 
-## Current state: skeleton (Dec 2026)
+## Current state (Dec 24, 2026)
 
-This repo is a working Next.js skeleton. Everything runs in the browser on sample data:
+Two layers live side by side:
 
-- `src/lib/` — real, tested logic that stays: opening hours in St. Vincent time (`hours.ts`), search with
-  typo tolerance and local synonyms (`search.ts`), fees and per-vendor order split (`fees.ts`), chat filter
-  (`chatFilter.ts`), money formatting (`money.ts`), types (`types.ts`).
-- `src/lib/data.ts` — SAMPLE vendors and items. Replace with the database.
-- `src/lib/providers/` — `PaymentProvider`, `KycProvider`, `SmsProvider` interfaces with Mock versions.
-  Real providers are not chosen yet. Swap them in `providers/index.ts` only.
-- `src/store/AppStore.tsx` — TEMPORARY browser state (localStorage) for cart, account, orders, chat,
-  search log and the demo clock. Each part moves to the server in later milestones.
-- Pages: home (slideshow + category shelves), search, category, vendor, cart, checkout (sign in → phone →
-  card → ID → pay), orders + tracking + chat, account, vendor dashboard (skeleton), admin (skeleton).
-- `src/components/DemoBar.tsx` — "pretend the time is" bar for testing. Hide with `NEXT_PUBLIC_SHOW_DEMO_BAR=false`.
+**Real, server-side (database):** accounts and vendors.
+- Database: SQLite through libsql + Drizzle ORM (`src/db/schema.ts`, migrations in `drizzle/`, local file `data/afta10.db`).
+  Chosen over Prisma because it needs no engine download or Docker; it can move to hosted libsql/Turso, or be ported to PostgreSQL.
+- Accounts (`src/lib/auth/`): one `users` table with roles **master**, **admin** (staff), **vendor**. scrypt password hashing,
+  httpOnly session cookies (only a hash stored), 5 failed logins → 15 min lockout, 6-digit email verification codes.
+- Email goes through `src/lib/providers/email.ts` (console mock; no provider chosen yet).
+- **Vendor account** (`/vendor-account/...`): sign-up with unique email, legal name as on ID/passport, date of birth (18+),
+  business street address (private) and area (public); products with photo upload and background colour from
+  `src/lib/palette.ts`; store colour and logo; sales dashboard with date-range picker, presets, daily and by-hour charts,
+  top products (`src/lib/stats.ts`). New vendors are **pending** until staff approve them; pending stores are hidden.
+- Public vendor store: `/store/[id]` (only approved + active). Home page shows a shelf of approved vendors' products.
+- **Master and staff** (`/admin/...`): accounts list with approve / reject / block / unblock / remove / restore, staff
+  management (master only), activity log (`audit_log`). Rules in `src/lib/auth/permissions.ts` (tested).
+- Uploads: `src/lib/storage.ts` checks real image bytes, 5 MB max, random names, saved in `storage/uploads/`, served by `/media/[name]`.
+  Before launch, move to cloud storage.
+- Scripts: `npm run setup` (migrate + demo data), `npm run master:create`, `npm run db:generate` after schema changes.
 
-Next work is in `docs/ROADMAP.md` (status at the top). The biggest step is moving from browser state to a real
-backend: PostgreSQL + Prisma, Auth.js, server actions / route handlers, and Meilisearch.
+**Still browser-only demo (localStorage, `src/store/AppStore.tsx`):** the customer shop built on sample data in `src/lib/data.ts`:
+cart, checkout steps (mock payment/KYC/SMS providers), orders, chat filter, demo clock. `/vendor-dashboard` is the "demo order desk"
+for those demo orders; `/admin/demo` shows their flagged chats and failed searches. Next big step: customers and orders in the
+database, and ordering from real vendor products.
 
 ## Reference material
 
@@ -45,9 +52,9 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 ## Tech stack
 
 - Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS 4. Customer site, vendor dashboard and admin live in one app.
-- Planned: PostgreSQL + Prisma; Meilisearch behind a `SearchService` interface; Auth.js (Google + email) with SMS phone
-  verification; Docker Compose for local Postgres and Meilisearch.
-- Tests: Vitest (`npm test`) for logic in `src/lib`. Add Playwright for the main customer flows.
+- Drizzle ORM + libsql (SQLite locally). Own session-based auth (no Auth.js yet); Google sign-in for customers still to add.
+- Planned: Meilisearch behind a `SearchService` interface; SMS phone verification; real email, payment and ID-check providers.
+- Tests: Vitest (`npm test`) for logic in `src/lib` (26 tests). Add Playwright for the main flows.
 
 ## Non-negotiable rules
 
@@ -63,6 +70,11 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 5. **Money is integer cents (EC$).** Never floats. Display with `formatEC`.
 6. **Time zone is America/St_Vincent (UTC−4, no daylight saving).** Hours can run past midnight; use `isOpenAt`.
 7. **Role checks on the server for every action** (customer, vendor, rider, admin). Never trust the client.
+   Staff actions go through `whyNot()` in `src/lib/auth/permissions.ts` and are written to `audit_log`.
+   Load signed-in users with `requireUser` / `loadVendor`; never export helpers that return user rows from a `"use server"` file.
+9. **Exactly one master account.** Created only by `npm run master:create`, never from the website. Nobody, including the master,
+   can block, remove or change it from the app. Only the master creates staff, sets their permissions, or acts on staff.
+10. **Vendor privacy:** legal name, date of birth and street address are visible to the vendor and staff only, never on public pages.
 8. Secrets in `.env` (never committed). Keep `.env.example` up to date.
 
 ## How to work in this repo

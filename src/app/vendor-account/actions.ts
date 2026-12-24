@@ -1,0 +1,158 @@
+"use server";
+
+// Server actions for the vendor account. Every action checks the signed-in user on the server.
+import { randomUUID } from "node:crypto";
+import { and, eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import type { FormState } from "@/components/forms";
+import { db, products, vendorProfiles } from "@/db";
+import { checkEmailCode, createUser, emailTaken, sendEmailCode, signIn } from "@/lib/auth/accounts";
+import { passwordProblem } from "@/lib/auth/password";
+import { currentUser, endSession, startSession } from "@/lib/auth/session";
+import { requireVerifiedVendor } from "@/lib/vendor";
+import { isSwatchKey } from "@/lib/palette";
+import { svDate } from "@/lib/stats";
+import { saveImage } from "@/lib/storage";
+import { checkProduct, checkVendorSignup } from "@/lib/validation";
+
+const str = (f: FormData, k: string) => String(f.get(k) ?? "");
+
+export async function signupVendor(_: FormState, f: FormData): Promise<FormState> {
+  const input = {
+    email: str(f, "email"),
+    password: str(f, "password"),
+    legalName: str(f, "legalName"),
+    dateOfBirth: str(f, "dateOfBirth"),
+    businessName: str(f, "businessName"),
+    addressLine: str(f, "addressLine"),
+    area: str(f, "area"),
+    agree: f.get("agree") === "on",
+  };
+  const fieldErrors: Record<string, string | undefined> = checkVendorSignup(input, svDate(new Date()));
+  const pw = passwordProblem(input.password);
+  if (pw) fieldErrors.password = pw;
+  if (input.password !== str(f, "confirm")) fieldErrors.confirm = "The passwords don't match.";
+  if (!fieldErrors.email && (await emailTaken(input.email))) fieldErrors.email = "An account already uses this email. Sign in instead.";
+  const values = { email: input.email, legalName: input.legalName, dateOfBirth: input.dateOfBirth, businessName: input.businessName, addressLine: input.addressLine, area: input.area };
+  if (Object.keys(fieldErrors).length) return { fieldErrors, error: "Please fix the highlighted fields.", values };
+
+  let user;
+  try {
+    user = await createUser({ email: input.email, password: input.password, legalName: input.legalName, dateOfBirth: input.dateOfBirth, role: "vendor" });
+  } catch {
+    return { fieldErrors: { email: "An account already uses this email. Sign in instead." }, values };
+  }
+  await db.insert(vendorProfiles).values({
+    userId: user.id,
+    businessName: input.businessName.trim(),
+    addressLine: input.addressLine.trim(),
+    area: input.area.trim(),
+  });
+  await startSession(user.id);
+  await sendEmailCode(user);
+  redirect("/vendor-account/verify");
+}
+
+export async function loginVendor(_: FormState, f: FormData): Promise<FormState> {
+  const result = await signIn(str(f, "email"), str(f, "password"), ["vendor"]);
+  if (!result.ok) return { error: result.message };
+  await startSession(result.user.id);
+  redirect(result.user.emailVerifiedAt ? "/vendor-account" : "/vendor-account/verify");
+}
+
+export async function verifyEmail(_: FormState, f: FormData): Promise<FormState> {
+  const user = await currentUser();
+  if (!user) redirect("/vendor-account/login");
+  const problem = await checkEmailCode(user.id, str(f, "code"));
+  if (problem) return { error: problem };
+  redirect("/vendor-account");
+}
+
+export async function resendCode(): Promise<FormState> {
+  const user = await currentUser();
+  if (!user) redirect("/vendor-account/login");
+  const devCode = await sendEmailCode(user);
+  return { notice: `We sent a new code to ${user.email}.`, devCode: devCode ?? undefined };
+}
+
+export async function logout() {
+  await endSession();
+  redirect("/vendor-account/login");
+}
+
+export async function saveProduct(_: FormState, f: FormData): Promise<FormState> {
+  const user = await requireVerifiedVendor();
+  const productId = str(f, "id") || null;
+  const { errors, priceCents } = checkProduct({
+    name: str(f, "name"),
+    description: str(f, "description"),
+    category: str(f, "category"),
+    price: str(f, "price"),
+    color: str(f, "color"),
+  });
+  const values = { name: str(f, "name"), description: str(f, "description"), category: str(f, "category"), price: str(f, "price"), color: str(f, "color"), inStock: f.get("inStock") === "on" ? "on" : "" };
+  if (Object.keys(errors).length) return { fieldErrors: errors, error: "Please fix the highlighted fields.", values };
+
+  let photoPath: string | undefined;
+  const photo = f.get("photo");
+  if (photo instanceof File && photo.size > 0) {
+    const saved = await saveImage(photo);
+    if ("error" in saved) return { fieldErrors: { photo: saved.error }, values };
+    photoPath = saved.path;
+  }
+
+  const row = {
+    name: str(f, "name").trim(),
+    description: str(f, "description").trim(),
+    category: str(f, "category"),
+    priceCents,
+    color: str(f, "color") === "store" ? null : str(f, "color") || null,
+    inStock: f.get("inStock") === "on",
+    ...(photoPath ? { photoPath } : {}),
+  };
+
+  if (productId) {
+    // The vendorId condition means a vendor can only ever edit their own products.
+    const updated = await db
+      .update(products)
+      .set(row)
+      .where(and(eq(products.id, productId), eq(products.vendorId, user.id)))
+      .returning({ id: products.id });
+    if (!updated.length) return { error: "Product not found." };
+  } else {
+    await db.insert(products).values({ id: randomUUID(), vendorId: user.id, ...row });
+  }
+  revalidatePath("/vendor-account/products");
+  revalidatePath(`/store/${user.id}`);
+  redirect("/vendor-account/products?saved=1");
+}
+
+export async function archiveProduct(f: FormData) {
+  const user = await requireVerifiedVendor();
+  await db
+    .update(products)
+    .set({ archived: true })
+    .where(and(eq(products.id, str(f, "id")), eq(products.vendorId, user.id)));
+  revalidatePath("/vendor-account/products");
+}
+
+export async function updateStore(_: FormState, f: FormData): Promise<FormState> {
+  const user = await requireVerifiedVendor();
+  const color = str(f, "storeColor");
+  if (!isSwatchKey(color)) return { error: "Choose a colour from the list." };
+  let logoPath: string | undefined;
+  const logo = f.get("logo");
+  if (logo instanceof File && logo.size > 0) {
+    const saved = await saveImage(logo);
+    if ("error" in saved) return { fieldErrors: { logo: saved.error } };
+    logoPath = saved.path;
+  }
+  await db
+    .update(vendorProfiles)
+    .set({ storeColor: color, ...(logoPath ? { logoPath } : {}) })
+    .where(eq(vendorProfiles.userId, user.id));
+  revalidatePath("/vendor-account", "layout");
+  revalidatePath(`/store/${user.id}`);
+  return { notice: "Store look saved." };
+}

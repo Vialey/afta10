@@ -1,6 +1,10 @@
 # Roadmap
 
-**Status (Dec 12, 2026):** the skeleton covers most of M0 and M1, plus clickable stand-ins for M2–M6
+**Status (Dec 24, 2026):** vendor accounts, master/staff accounts, product photos and colours, the vendor sales dashboard
+and the activity log are real and stored in the database (parts of M3, M5, M6). The customer shop, cart, checkout and orders are
+still the browser-only demo. Next: customers and orders in the database, ordering from real vendor products.
+
+**Earlier status (Dec 12, 2026):** the skeleton covers most of M0 and M1, plus clickable stand-ins for M2–M6
 (search, checkout steps, orders, chat filter, vendor dashboard, admin) running on sample data in the browser.
 Still to do in M0: Docker Compose with PostgreSQL and Meilisearch, Prisma, Playwright tests.
 M1 onward means replacing the browser-only parts with the real server, database and sign-in.
