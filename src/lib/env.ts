@@ -7,6 +7,18 @@ export const isVercelPreview = () => process.env.VERCEL_ENV === "preview";
 export const isVercelProduction = () => process.env.VERCEL_ENV === "production";
 
 /**
+ * The permanent database, if one is set. Accepts our own names (DATABASE_URL / DATABASE_AUTH_TOKEN) or the
+ * ones the Turso integration on Vercel creates (TURSO_DATABASE_URL / TURSO_AUTH_TOKEN).
+ * Returns null when none is set: then a local file (your computer) or a temporary file (Vercel) is used.
+ */
+export function configuredDatabase(): { url: string; authToken?: string } | null {
+  const url = (process.env.DATABASE_URL || process.env.TURSO_DATABASE_URL || "").trim();
+  if (!url) return null;
+  const authToken = (process.env.DATABASE_AUTH_TOKEN || process.env.TURSO_AUTH_TOKEN || "").trim() || undefined;
+  return { url, authToken };
+}
+
+/**
  * Demo conveniences (showing email codes on screen, auto-loading demo accounts) are on for
  * local development and Vercel previews only.
  */
@@ -17,7 +29,17 @@ export const isDemoEnvironment = () => process.env.NODE_ENV !== "production" || 
  * Vercel starts a fresh server ("test mode"). Email codes are shown on screen because no email
  * service is connected yet.
  */
-export const isTemporaryDatabase = () => !!process.env.VERCEL && !process.env.DATABASE_URL;
+export const isTemporaryDatabase = () => !!process.env.VERCEL && !configuredDatabase();
+
+/** True once a real email service is connected (EMAIL_PROVIDER set to something other than "console"). */
+export const emailServiceConnected = () => !!process.env.EMAIL_PROVIDER && process.env.EMAIL_PROVIDER !== "console";
+
+/**
+ * Show sign-up codes on screen? Yes in development and previews, and on the live site until a real
+ * email service is connected (otherwise nobody could finish signing up). Turns off by itself once
+ * EMAIL_PROVIDER is set.
+ */
+export const showEmailCodesOnScreen = () => isDemoEnvironment() || !emailServiceConnected();
 
 /** Vercel's servers can only write to /tmp, and only temporarily. */
 export const scratchDir = () => (process.env.VERCEL ? "/tmp" : null);

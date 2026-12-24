@@ -101,9 +101,12 @@ rights; the master controls all other accounts.
 Work on a branch and open a pull request for each; check the Vercel preview before merging into `main`.
 Ask the founder before adding any paid service.
 
-1. **Permanent database.** Create a Turso (hosted libsql) database; add `DATABASE_URL` and `DATABASE_AUTH_TOKEN` in Vercel
-   (Production, and a separate one for Preview); run `npm run db:migrate` and `npm run master:create` against it.
-   Done when the live site keeps accounts across redeploys and between requests.
+1. **Permanent database.** Code done on branch `claude/permanent-database`: reads `TURSO_DATABASE_URL`/`TURSO_AUTH_TOKEN`
+   (or `DATABASE_URL`/`DATABASE_AUTH_TOKEN`), runs migrations before every Vercel build (`vercel.json` → `npm run vercel-build`),
+   and adds the master and sample vendor at start-up only if missing (no terminal needed). Sample sales are saved in batches
+   with fixed ids, so two servers starting together cannot double them. Sign-up codes stay on screen until `EMAIL_PROVIDER`
+   is set. Founder connects Turso through the Vercel Marketplace (steps in `docs/DEPLOY.md`). Done when the live site
+   keeps accounts across redeploys and between requests.
 2. **Cloud photo storage.** Replace the file writes in `src/lib/storage.ts` with Vercel Blob or Cloudflare R2, keeping the
    byte check, size limit and "public only when approved" rule.
 3. **Real email** for sign-up codes (e.g. Resend) behind `EmailProvider`; stop showing codes on screen on production.

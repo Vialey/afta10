@@ -4,11 +4,13 @@ import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import { migrate } from "drizzle-orm/libsql/migrator";
 import * as schema from "../src/db/schema";
+import { configuredDatabase } from "../src/lib/env";
 
-const url = process.env.DATABASE_URL ?? "file:./data/afta10.db";
+const configured = configuredDatabase();
+const url = configured?.url ?? "file:./data/afta10.db";
 if (url.startsWith("file:")) mkdirSync("data", { recursive: true });
 
-export const db = drizzle(createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN }), { schema });
+export const db = drizzle(createClient({ url, authToken: configured?.authToken }), { schema });
 export { schema };
 
 export async function runMigrations() {

@@ -2,14 +2,15 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
-import { scratchDir } from "@/lib/env";
+import { configuredDatabase, scratchDir } from "@/lib/env";
 import * as schema from "./schema";
 
-// Local development uses a file in ./data. In production set DATABASE_URL (and DATABASE_AUTH_TOKEN
-// for a hosted libsql/Turso database). On a Vercel preview with no DATABASE_URL, a temporary file in
-// /tmp is used and filled with demo data at start-up (see src/instrumentation.ts).
+// Local development uses a file in ./data. On Vercel the permanent Turso database is used when its
+// address is set (DATABASE_URL or TURSO_DATABASE_URL, see configuredDatabase). With none set, a temporary
+// file in /tmp is used and filled at start-up (see src/instrumentation.ts).
 export function databaseUrl(): string {
-  if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
+  const configured = configuredDatabase();
+  if (configured) return configured.url;
   const tmp = scratchDir();
   return tmp ? `file:${tmp}/afta10.db` : "file:./data/afta10.db";
 }
@@ -21,7 +22,7 @@ function getDb(): Db {
   if (globalForDb.afta10Db) return globalForDb.afta10Db;
   const url = databaseUrl();
   if (url.startsWith("file:")) mkdirSync(path.dirname(url.slice(5)), { recursive: true });
-  globalForDb.afta10Db = drizzle(createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN }), { schema });
+  globalForDb.afta10Db = drizzle(createClient({ url, authToken: configuredDatabase()?.authToken }), { schema });
   return globalForDb.afta10Db;
 }
 

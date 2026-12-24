@@ -10,8 +10,11 @@ Update this file whenever something is confirmed or changes.
 - No buyer–seller contact outside the platform; per-order masked chat only.
 - Card data and ID images never stored by Afta 10.
 
-- Database: Drizzle ORM + libsql/SQLite (Dec 24, 2026), instead of Prisma + PostgreSQL. No Docker needed; can move to hosted
-  libsql/Turso or be ported to PostgreSQL later.
+- Database: Drizzle ORM + libsql/SQLite (Dec 24, 2026), instead of Prisma + PostgreSQL. No Docker needed; can be ported to
+  PostgreSQL later.
+- Permanent database: **Turso** free plan, connected through the Vercel Marketplace; `afta10-live` (Production) and
+  `afta10-preview` (Preview), US East region next to the Vercel servers (Dec 24, 2026).
+- Hosting: **Vercel** (Hobby, free) for now; move to Pro (about US$20/month) before taking real orders.
 - Accounts: one **master** account (created from the command line only) controls everything; **staff** accounts get only the
   permissions the master ticks (block, remove, manage operations); **vendors** sign up with a unique email, legal name as on
   ID/passport, date of birth (18+) and business address, and are approved by staff before customers see them.
@@ -38,4 +41,3 @@ Update this file whenever something is confirmed or changes.
 - **Picture storage** for uploads in production (e.g. Cloudflare R2, S3, Vercel Blob).
 - **Vendor ID check:** whether vendors also go through the ID verification service before approval.
 - **Data protection law** that applies in SVG today (lawyer to confirm), and rules for alcohol and medicine delivery.
-- **Hosting** choice and budget.

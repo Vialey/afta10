@@ -1,5 +1,7 @@
-// Demo accounts and sample sales. Used by `npm run db:seed` on your computer and, automatically,
-// on Vercel preview links. Never runs on the live site.
+// Demo accounts and sample sales. Used by `npm run db:seed` on your computer and, automatically, when a
+// Vercel server starts (src/instrumentation.ts). On the live site it only ever adds the master and sample
+// vendor with the private passwords from Vercel's settings, never the public demo passwords.
+// Everything here only ADDS what is missing; existing accounts and data are never changed.
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import type { LibSQLDatabase } from "drizzle-orm/libsql";
@@ -81,9 +83,10 @@ export async function seedDemo(db: Db, log: (line: string) => void = console.log
       ["Sorrel drink, 500 ml", "drinks", 600, "red"],
       ["Mauby, 500 ml", "drinks", 500, "brown"],
     ] as const;
-    for (const [name, category, priceCents, color] of rows) {
-      await db.insert(schema.products).values({ id: randomUUID(), vendorId, name, category, priceCents, color, description: "" });
-    }
+    // Fixed ids: if two servers start at once, the database refuses the second copy instead of doubling the menu.
+    await db.insert(schema.products).values(
+      rows.map(([name, category, priceCents, color], i) => ({ id: `${vendorId}-sample-${i}`, vendorId, name, category, priceCents, color, description: "" })),
+    );
     products = await db.select().from(schema.products).where(eq(schema.products.vendorId, vendorId)).all();
   }
 
@@ -92,6 +95,8 @@ export async function seedDemo(db: Db, log: (line: string) => void = console.log
     // ~120 nights of sample orders, mostly between 8 p.m. and 3 a.m. St. Vincent time.
     const now = Date.now();
     const nightHours = [20, 21, 22, 22, 23, 23, 23, 0, 0, 1, 1, 2, 3];
+    const orderRows: (typeof schema.orders.$inferInsert)[] = [];
+    const itemRows: (typeof schema.orderItems.$inferInsert)[] = [];
     for (let day = 0; day < 120; day++) {
       const weekend = new Date(now - day * 86_400_000).getUTCDay() % 6 === 0 || new Date(now - day * 86_400_000).getUTCDay() === 5;
       const count = Math.floor(rand() * (weekend ? 14 : 8)) + 2;
@@ -103,8 +108,8 @@ export async function seedDemo(db: Db, log: (line: string) => void = console.log
         if (placedAt.getTime() > now) continue;
         const lines = Array.from({ length: 1 + Math.floor(rand() * 3) }, () => ({ p: pick(products), qty: 1 + Math.floor(rand() * 2) }));
         const subtotalCents = lines.reduce((s, l) => s + l.p.priceCents * l.qty, 0);
-        const orderId = randomUUID();
-        await db.insert(schema.orders).values({
+        const orderId = `${vendorId}-sample-${day}-${n}`;
+        orderRows.push({
           id: orderId,
           vendorId,
           placedAt,
@@ -113,11 +118,17 @@ export async function seedDemo(db: Db, log: (line: string) => void = console.log
           subtotalCents,
           isSample: true,
         });
-        for (const l of lines) {
-          await db.insert(schema.orderItems).values({ id: randomUUID(), orderId, productId: l.p.id, name: l.p.name, qty: l.qty, priceCents: l.p.priceCents });
-        }
+        lines.forEach((l, i) => itemRows.push({ id: `${orderId}-${i}`, orderId, productId: l.p.id, name: l.p.name, qty: l.qty, priceCents: l.p.priceCents }));
       }
     }
+    // Saved in a few large batches in one all-or-nothing step: quick over the internet to a hosted database,
+    // and with fixed ids a second server starting at the same moment cannot add the sample sales twice.
+    const chunk = <T,>(xs: T[], size = 200) => Array.from({ length: Math.ceil(xs.length / size) }, (_, i) => xs.slice(i * size, i * size + size));
+    const statements = [
+      ...chunk(orderRows).map((c) => db.insert(schema.orders).values(c)),
+      ...chunk(itemRows).map((c) => db.insert(schema.orderItems).values(c)),
+    ];
+    if (statements.length) await db.batch(statements as [(typeof statements)[number], ...(typeof statements)[number][]]);
   }
 
   // Only print passwords that are public demo passwords anyway.

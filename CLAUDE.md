@@ -35,7 +35,11 @@ Two layers live side by side:
 - **Vercel previews** (`VERCEL_ENV=preview`, no `DATABASE_URL`): `src/instrumentation.ts` creates a temporary database in `/tmp`
   and loads the demo accounts (`src/db/seed.ts`) when a server starts; uploads go to `/tmp` too; email codes show on screen.
   Data resets whenever Vercel starts a new server.
-- **Live site test mode** (production, no `DATABASE_URL`): same temporary database, but only the master from `MASTER_EMAIL`/
+- **Permanent database** (`TURSO_DATABASE_URL`/`TURSO_AUTH_TOKEN` or `DATABASE_URL`/`DATABASE_AUTH_TOKEN`, read through
+  `configuredDatabase()` in `src/lib/env.ts`): migrations run before every Vercel build (`vercel.json` → `npm run vercel-build`);
+  `src/instrumentation.ts` only adds missing accounts (master and sample vendor from Vercel env vars on production, demo accounts
+  on previews). Sign-up codes show on screen until `EMAIL_PROVIDER` is set (`showEmailCodesOnScreen`).
+- **Live site test mode** (production, no permanent database): same temporary database, but only the master from `MASTER_EMAIL`/
   `MASTER_NAME`/`MASTER_PASSWORD` and the sample vendor with `DEMO_VENDOR_PASSWORD` (Vercel env vars). `seedDemo` refuses public demo
   passwords on production. A "Test site" notice is shown; email codes appear on screen (`isTemporaryDatabase`).
 - `/media/[name]` only serves a picture publicly once its vendor is approved and active; otherwise only to the owner and staff.
@@ -66,7 +70,7 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 - Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS 4. Customer site, vendor dashboard and admin live in one app.
 - Drizzle ORM + libsql (SQLite locally). Own session-based auth (no Auth.js yet); Google sign-in for customers still to add.
 - Planned: Meilisearch behind a `SearchService` interface; SMS phone verification; real email, payment and ID-check providers.
-- Tests: Vitest (`npm test`) for logic in `src/lib` (28 tests). Add Playwright for the main flows.
+- Tests: Vitest (`npm test`) for logic in `src/lib` (33 tests). Add Playwright for the main flows.
 
 ## Non-negotiable rules
 
