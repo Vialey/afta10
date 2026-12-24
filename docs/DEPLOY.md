@@ -196,3 +196,28 @@ file in `data/` and pictures in `storage/`. **Vercel does not keep files between
 Until then, try the accounts on your own computer (`npm run setup`, then `npm run dev`) or on the Vercel **preview link**
 of the pull request. Previews set themselves up with the demo accounts from the README (a temporary database that
 resets whenever Vercel starts a fresh server), so anything you create there is wiped from time to time.
+
+
+---
+
+## Live site in test mode (no hosted database yet)
+
+The live site can run the accounts in **test mode**: a temporary database on Vercel's server that resets whenever
+Vercel starts a fresh server (often after a quiet spell). Good for showing people; not for real vendors.
+
+On the live site, test mode creates **only** the accounts whose passwords you keep privately in Vercel. The public demo
+passwords in the README never work there.
+
+In Vercel → **afta10** → **Settings** → **Environment Variables**, add these for **Production** only:
+
+| Name | Value |
+| --- | --- |
+| `MASTER_EMAIL` | the email you'll sign in with |
+| `MASTER_NAME` | your full name as on your ID |
+| `MASTER_PASSWORD` | a private password, 10+ characters with letters and a number |
+| `DEMO_VENDOR_PASSWORD` | a different private password for the sample vendor (vendor@afta10.test) |
+
+Then redeploy (Deployments → ⋯ → Redeploy) so the live site picks them up. Sign in at `/admin/login` (master) or
+`/vendor-account/login` (sample vendor). Because data resets, anything created on the live test site can disappear.
+
+To leave test mode, set up the hosted database in the section above and add `DATABASE_URL` and `DATABASE_AUTH_TOKEN`.

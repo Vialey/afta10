@@ -31,7 +31,11 @@ Two layers live side by side:
 - Scripts: `npm run setup` (migrate + demo data), `npm run master:create`, `npm run db:generate` after schema changes.
 - **Vercel previews** (`VERCEL_ENV=preview`, no `DATABASE_URL`): `src/instrumentation.ts` creates a temporary database in `/tmp`
   and loads the demo accounts (`src/db/seed.ts`) when a server starts; uploads go to `/tmp` too; email codes show on screen.
-  Data resets whenever Vercel starts a new server. Never on production (`VERCEL_ENV=production` refuses demo data).
+  Data resets whenever Vercel starts a new server.
+- **Live site test mode** (production, no `DATABASE_URL`): same temporary database, but only the master from `MASTER_EMAIL`/
+  `MASTER_NAME`/`MASTER_PASSWORD` and the sample vendor with `DEMO_VENDOR_PASSWORD` (Vercel env vars). `seedDemo` refuses public demo
+  passwords on production. A "Test site" notice is shown; email codes appear on screen (`isTemporaryDatabase`).
+- `/media/[name]` only serves a picture publicly once its vendor is approved and active; otherwise only to the owner and staff.
 - `src/db/client.ts` opens the connection lazily (builds need no database); app code imports `@/db` (server-only).
 
 **Still browser-only demo (localStorage, `src/store/AppStore.tsx`):** the customer shop built on sample data in `src/lib/data.ts`:

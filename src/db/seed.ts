@@ -35,13 +35,30 @@ async function upsertUser(db: Db, u: { email: string; password: string; name: st
   return id;
 }
 
-export async function seedDemo(db: Db, log: (line: string) => void = console.log) {
-  if (process.env.VERCEL_ENV === "production") throw new Error("Demo data is never added to the live site.");
+export interface SeedOptions {
+  /** Master account to create if none exists. Defaults to the public demo master (never on the live site). */
+  master?: { email: string; password: string; name: string } | null;
+  /** Add the demo staff account (public password). */
+  staff?: boolean;
+  /** Password for the sample vendor (Jordan's Late Kitchen). null = no sample vendor. */
+  vendorPassword?: string | null;
+}
+
+export async function seedDemo(db: Db, log: (line: string) => void = console.log, opts: SeedOptions = {}) {
+  const masterIn = opts.master === undefined ? DEMO.master : opts.master;
+  const withStaff = opts.staff ?? true;
+  const vendorPassword = opts.vendorPassword === undefined ? DEMO.vendor.password : opts.vendorPassword;
+  if (process.env.VERCEL_ENV === "production" && (masterIn?.password === DEMO.master.password || withStaff || vendorPassword === DEMO.vendor.password))
+    throw new Error("Public demo passwords are never used on the live site.");
 
   const existingMaster = await db.select().from(schema.users).where(eq(schema.users.role, "master")).get();
-  if (!existingMaster) await upsertUser(db, DEMO.master, "master");
-  await upsertUser(db, DEMO.admin, "admin", { permissions: { blockAccounts: true, removeAccounts: false, manageOperations: true } });
-  const vendorId = await upsertUser(db, DEMO.vendor, "vendor", { dateOfBirth: "1988-03-14" });
+  if (!existingMaster && masterIn) await upsertUser(db, masterIn, "master");
+  if (withStaff) await upsertUser(db, DEMO.admin, "admin", { permissions: { blockAccounts: true, removeAccounts: false, manageOperations: true } });
+  if (vendorPassword === null) {
+    log("Accounts ready (no sample vendor).");
+    return;
+  }
+  const vendorId = await upsertUser(db, { ...DEMO.vendor, password: vendorPassword }, "vendor", { dateOfBirth: "1988-03-14" });
 
   if (!(await db.select().from(schema.vendorProfiles).where(eq(schema.vendorProfiles.userId, vendorId)).get())) {
     await db.insert(schema.vendorProfiles).values({
@@ -103,10 +120,12 @@ export async function seedDemo(db: Db, log: (line: string) => void = console.log
     }
   }
 
+  // Only print passwords that are public demo passwords anyway.
+  const show = (pw: string, demo: string) => (pw === demo ? pw : "(your own password)");
   log("Demo data ready. Sign in with:");
-  if (!existingMaster) log(`  Master: ${DEMO.master.email} / ${DEMO.master.password}  (at /admin/login)`);
-  else log(`  Master: your existing master account (${existingMaster.email})`);
-  log(`  Staff:  ${DEMO.admin.email} / ${DEMO.admin.password}  (at /admin/login)`);
-  log(`  Vendor: ${DEMO.vendor.email} / ${DEMO.vendor.password}  (at /vendor-account/login)`);
+  if (existingMaster) log(`  Master: your existing master account (${existingMaster.email})`);
+  else if (masterIn) log(`  Master: ${masterIn.email} / ${show(masterIn.password, DEMO.master.password)}  (at /admin/login)`);
+  if (withStaff) log(`  Staff:  ${DEMO.admin.email} / ${DEMO.admin.password}  (at /admin/login)`);
+  log(`  Vendor: ${DEMO.vendor.email} / ${show(vendorPassword, DEMO.vendor.password)}  (at /vendor-account/login)`);
 }
 

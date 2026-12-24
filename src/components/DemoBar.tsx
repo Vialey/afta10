@@ -13,7 +13,7 @@ export function DemoBar() {
   return (
     <div className="border-b border-sun/40 bg-cream text-sm text-ink">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-1.5 sm:px-6">
-        <strong>Skeleton build</strong>
+        <strong>Test site</strong>
         <label className="flex items-center gap-2">
           Pretend the time is
           <select
@@ -29,7 +29,7 @@ export function DemoBar() {
             ))}
           </select>
         </label>
-        <span className="text-mute">Sample vendors and prices. Payments and ID checks are pretend.</span>
+        <span className="text-mute">Test site: sample shops, pretend payments. Accounts and photos reset from time to time, so please don&apos;t enter real personal details.</span>
         <button onClick={reset} className="ml-auto font-semibold text-night underline-offset-2 hover:underline">
           Reset demo
         </button>
