@@ -1,0 +1,143 @@
+// Database tables. SQLite (via libsql) for now; the same Drizzle code can move to a hosted
+// libsql/Turso database, or be ported to PostgreSQL, when the app goes live.
+import { sql } from "drizzle-orm";
+import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+
+const id = () => text("id").primaryKey();
+const createdAt = () =>
+  integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`);
+
+/** Every person who signs in: the one master, staff admins and vendors (customers later). */
+export const users = sqliteTable(
+  "users",
+  {
+    id: id(),
+    /** Always stored lowercased and trimmed; unique across the whole system. */
+    email: text("email").notNull(),
+    emailVerifiedAt: integer("email_verified_at", { mode: "timestamp_ms" }),
+    passwordHash: text("password_hash").notNull(),
+    /** Full name exactly as on the person's ID card or passport. */
+    legalName: text("legal_name").notNull(),
+    /** YYYY-MM-DD */
+    dateOfBirth: text("date_of_birth"),
+    role: text("role", { enum: ["master", "admin", "vendor"] }).notNull(),
+    status: text("status", { enum: ["active", "blocked", "removed"] }).notNull().default("active"),
+    /** Admins only: what the master allows them to do. JSON of AdminPermissions. */
+    permissions: text("permissions", { mode: "json" }).$type<AdminPermissions>(),
+    failedLogins: integer("failed_logins").notNull().default(0),
+    lockedUntil: integer("locked_until", { mode: "timestamp_ms" }),
+    statusReason: text("status_reason"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("users_email_unique").on(t.email), index("users_role_idx").on(t.role)],
+);
+
+export interface AdminPermissions {
+  /** Block and unblock vendor accounts. */
+  blockAccounts: boolean;
+  /** Remove (close) vendor accounts. */
+  removeAccounts: boolean;
+  /** Approve new vendors and manage day-to-day operations. */
+  manageOperations: boolean;
+}
+
+export const vendorProfiles = sqliteTable("vendor_profiles", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id),
+  businessName: text("business_name").notNull(),
+  /** Street and building of the place where the business operates. Never shown publicly. */
+  addressLine: text("address_line").notNull(),
+  /** Town or district, shown publicly (e.g. Kingstown, Calliaqua). */
+  area: text("area").notNull(),
+  /** Palette key used as the default background for this vendor's products. */
+  storeColor: text("store_color").notNull().default("night"),
+  logoPath: text("logo_path"),
+  approval: text("approval", { enum: ["pending", "approved", "rejected"] }).notNull().default("pending"),
+  createdAt: createdAt(),
+});
+
+export const products = sqliteTable(
+  "products",
+  {
+    id: id(),
+    vendorId: text("vendor_id")
+      .notNull()
+      .references(() => users.id),
+    name: text("name").notNull(),
+    description: text("description").notNull().default(""),
+    category: text("category").notNull(),
+    priceCents: integer("price_cents").notNull(),
+    /** Palette key, or null to use the vendor's store colour. */
+    color: text("color"),
+    photoPath: text("photo_path"),
+    inStock: integer("in_stock", { mode: "boolean" }).notNull().default(true),
+    archived: integer("archived", { mode: "boolean" }).notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [index("products_vendor_idx").on(t.vendorId)],
+);
+
+export const orders = sqliteTable(
+  "orders",
+  {
+    id: id(),
+    vendorId: text("vendor_id")
+      .notNull()
+      .references(() => users.id),
+    placedAt: integer("placed_at", { mode: "timestamp_ms" }).notNull(),
+    status: text("status", { enum: ["completed", "cancelled", "refunded"] }).notNull(),
+    fulfilment: text("fulfilment", { enum: ["delivery", "pickup"] }).notNull(),
+    subtotalCents: integer("subtotal_cents").notNull(),
+    /** true for generated sample orders, so they can be cleared before launch. */
+    isSample: integer("is_sample", { mode: "boolean" }).notNull().default(false),
+  },
+  (t) => [index("orders_vendor_time_idx").on(t.vendorId, t.placedAt)],
+);
+
+export const orderItems = sqliteTable("order_items", {
+  id: id(),
+  orderId: text("order_id")
+    .notNull()
+    .references(() => orders.id),
+  productId: text("product_id"),
+  name: text("name").notNull(),
+  qty: integer("qty").notNull(),
+  priceCents: integer("price_cents").notNull(),
+});
+
+export const sessions = sqliteTable("sessions", {
+  /** sha256 of the cookie token; the token itself is never stored. */
+  tokenHash: text("token_hash").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id),
+  expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+  createdAt: createdAt(),
+});
+
+export const emailCodes = sqliteTable("email_codes", {
+  id: id(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id),
+  codeHash: text("code_hash").notNull(),
+  expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+  attempts: integer("attempts").notNull().default(0),
+});
+
+/** Every staff action on an account is recorded here and cannot be edited from the app. */
+export const auditLog = sqliteTable("audit_log", {
+  id: id(),
+  actorId: text("actor_id").notNull(),
+  action: text("action").notNull(),
+  targetId: text("target_id"),
+  details: text("details"),
+  at: createdAt(),
+});
+
+export type User = typeof users.$inferSelect;
+export type VendorProfile = typeof vendorProfiles.$inferSelect;
+export type Product = typeof products.$inferSelect;

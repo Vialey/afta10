@@ -12,7 +12,8 @@ export default function AdminPage() {
 
   return (
     <div>
-      <h1 className="mb-6 text-3xl font-extrabold">Admin</h1>
+      <h2 className="mb-1 text-2xl font-bold">Demo insights</h2>
+      <p className="mb-6 text-sm text-mute">From the browser-only demo shop on this device: flagged chat messages and searches that found nothing.</p>
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-xl border border-line bg-white p-5">
           <h2 className="mb-1 text-lg font-bold">Flagged chat messages</h2>

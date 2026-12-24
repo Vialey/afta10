@@ -23,8 +23,8 @@ export default function VendorDashboard() {
 
   return (
     <div>
-      <h1 className="text-3xl font-extrabold">Vendor dashboard</h1>
-      <p className="mt-1 mb-6 text-mute">Skeleton view: shows every vendor&apos;s orders so you can move them along. Customers see first name and order number only.</p>
+      <h1 className="text-3xl font-extrabold">Demo order desk</h1>
+      <p className="mt-1 mb-6 text-mute">For the browser-only demo shop: move demo orders along as if you were the vendor. Real vendors use their Vendor account.</p>
       {active.length === 0 && <p className="rounded-xl border border-dashed border-line bg-white p-8 text-center text-mute">No open orders. Place one from the shop.</p>}
       <div className="grid gap-4 md:grid-cols-2">
         {active.map((o) => {

@@ -174,3 +174,50 @@ https://github.com/YOUR-NAME/afta10.git` and then `git push -u origin main`.
   leaves the visitor's browser.
 - **Safety headers** in `next.config.ts`.
 - **Node 20+** in `package.json`.
+
+---
+
+## Before vendor and master accounts go live on Vercel
+
+The vendor accounts, master/staff accounts and product photos keep data on the server. On your own computer that is a
+file in `data/` and pictures in `storage/`. **Vercel does not keep files between requests**, so before merging the
+`vendor-accounts` work into `main` (which publishes to the live site) you need:
+
+1. **A hosted database.** The code already supports libsql/Turso (free starter plan): create a database there, then add
+   `DATABASE_URL` (the `libsql://…` address) and `DATABASE_AUTH_TOKEN` in Vercel → Project → Settings → Environment Variables.
+2. **Create the tables** once, from your computer, pointing at that database:
+   `DATABASE_URL=libsql://… DATABASE_AUTH_TOKEN=… npm run db:migrate`
+3. **Create your one master account** the same way: put `MASTER_EMAIL`, `MASTER_NAME`, `MASTER_PASSWORD` and the two
+   database values in `.env.local`, run `npm run master:create`, then delete `MASTER_PASSWORD`. Never run `npm run db:seed`
+   against the live database: it adds demo accounts with public passwords.
+4. **Picture storage.** Swap `src/lib/storage.ts` to a cloud store (e.g. Vercel Blob or Cloudflare R2) so uploads survive.
+5. **An email service** (e.g. Resend) in `src/lib/providers/email.ts`, so vendors actually receive their sign-up codes.
+
+Until then, try the accounts on your own computer (`npm run setup`, then `npm run dev`) or on the Vercel **preview link**
+of the pull request. Previews set themselves up with the demo accounts from the README (a temporary database that
+resets whenever Vercel starts a fresh server), so anything you create there is wiped from time to time.
+
+
+---
+
+## Live site in test mode (no hosted database yet)
+
+The live site can run the accounts in **test mode**: a temporary database on Vercel's server that resets whenever
+Vercel starts a fresh server (often after a quiet spell). Good for showing people; not for real vendors.
+
+On the live site, test mode creates **only** the accounts whose passwords you keep privately in Vercel. The public demo
+passwords in the README never work there.
+
+In Vercel → **afta10** → **Settings** → **Environment Variables**, add these for **Production** only:
+
+| Name | Value |
+| --- | --- |
+| `MASTER_EMAIL` | the email you'll sign in with |
+| `MASTER_NAME` | your full name as on your ID |
+| `MASTER_PASSWORD` | a private password, 10+ characters with letters and a number |
+| `DEMO_VENDOR_PASSWORD` | a different private password for the sample vendor (vendor@afta10.test) |
+
+Then redeploy (Deployments → ⋯ → Redeploy) so the live site picks them up. Sign in at `/admin/login` (master) or
+`/vendor-account/login` (sample vendor). Because data resets, anything created on the live test site can disappear.
+
+To leave test mode, set up the hosted database in the section above and add `DATABASE_URL` and `DATABASE_AUTH_TOKEN`.
