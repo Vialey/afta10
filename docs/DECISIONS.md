@@ -14,6 +14,8 @@ Update this file whenever something is confirmed or changes.
   PostgreSQL later.
 - Permanent database: **Turso** free plan, connected through the Vercel Marketplace; `afta10-live` (Production) and
   `afta10-preview` (Preview), US East region next to the Vercel servers (Dec 24, 2026).
+- Picture storage: **Vercel Blob**, private store `afta10-photos`, Production only (Dec 25, 2026). Chosen over Cloudflare R2:
+  no second account or hand-copied keys; the private store keeps the "public only once approved" rule in our own code.
 - Hosting: **Vercel** (Hobby, free) for now; move to Pro (about US$20/month) before taking real orders.
 - Accounts: one **master** account (created from the command line only) controls everything; **staff** accounts get only the
   permissions the master ticks (block, remove, manage operations); **vendors** sign up with a unique email, legal name as on
@@ -38,6 +40,5 @@ Update this file whenever something is confirmed or changes.
 - **ID verification provider:** which one accepts SVG national ID, driver's licence and passport?
 - **SMS provider** for one-time codes in SVG.
 - **Email provider** for verification codes and notices (e.g. Resend, Postmark, Amazon SES).
-- **Picture storage** for uploads in production (e.g. Cloudflare R2, S3, Vercel Blob).
 - **Vendor ID check:** whether vendors also go through the ID verification service before approval.
 - **Data protection law** that applies in SVG today (lawyer to confirm), and rules for alcohol and medicine delivery.

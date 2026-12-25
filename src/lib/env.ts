@@ -47,3 +47,11 @@ export const showEmailCodesOnScreen = () => isDemoEnvironment() || !emailService
 
 /** Vercel's servers can only write to /tmp, and only temporarily. */
 export const scratchDir = () => (process.env.VERCEL ? "/tmp" : null);
+
+/**
+ * True when the live site's permanent photo store (Vercel Blob) is connected. Connecting the store in Vercel adds
+ * BLOB_READ_WRITE_TOKEN (or BLOB_STORE_ID). Like the database, it is only used where the permanent database is:
+ * preview links never write pictures into the live site's store; their pictures stay temporary.
+ */
+export const photoStoreConnected = () =>
+  !!(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID) && !!configuredDatabase();

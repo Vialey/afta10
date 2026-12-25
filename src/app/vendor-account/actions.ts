@@ -13,7 +13,7 @@ import { currentUser, endSession, startSession } from "@/lib/auth/session";
 import { requireVerifiedVendor } from "@/lib/vendor";
 import { isSwatchKey } from "@/lib/palette";
 import { svDate } from "@/lib/stats";
-import { saveImage } from "@/lib/storage";
+import { deleteImage, saveImage } from "@/lib/storage";
 import { checkProduct, checkVendorSignup } from "@/lib/validation";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "");
@@ -113,13 +113,21 @@ export async function saveProduct(_: FormState, f: FormData): Promise<FormState>
   };
 
   if (productId) {
+    // Remember the old photo so it can be deleted once the new one is in place.
+    const [before] = photoPath
+      ? await db.select({ photoPath: products.photoPath }).from(products).where(and(eq(products.id, productId), eq(products.vendorId, user.id)))
+      : [];
     // The vendorId condition means a vendor can only ever edit their own products.
     const updated = await db
       .update(products)
       .set(row)
       .where(and(eq(products.id, productId), eq(products.vendorId, user.id)))
       .returning({ id: products.id });
-    if (!updated.length) return { error: "Product not found." };
+    if (!updated.length) {
+      await deleteImage(photoPath); // the new upload belongs to nothing
+      return { error: "Product not found." };
+    }
+    if (before?.photoPath && before.photoPath !== photoPath) await deleteImage(before.photoPath);
   } else {
     await db.insert(products).values({ id: randomUUID(), vendorId: user.id, ...row });
   }
@@ -148,10 +156,14 @@ export async function updateStore(_: FormState, f: FormData): Promise<FormState>
     if ("error" in saved) return { fieldErrors: { logo: saved.error } };
     logoPath = saved.path;
   }
+  const [before] = logoPath
+    ? await db.select({ logoPath: vendorProfiles.logoPath }).from(vendorProfiles).where(eq(vendorProfiles.userId, user.id))
+    : [];
   await db
     .update(vendorProfiles)
     .set({ storeColor: color, ...(logoPath ? { logoPath } : {}) })
     .where(eq(vendorProfiles.userId, user.id));
+  if (before?.logoPath && before.logoPath !== logoPath) await deleteImage(before.logoPath);
   revalidatePath("/vendor-account", "layout");
   revalidatePath(`/store/${user.id}`);
   return { notice: "Store look saved." };
