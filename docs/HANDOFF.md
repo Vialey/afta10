@@ -108,11 +108,12 @@ Ask the founder before adding any paid service.
 2. **Cloud photo storage. DONE (Dec 25, 2026)** in pull request #7: private Vercel Blob store behind `src/lib/storage.ts`
    (same byte check, 5 MB limit, random names and approval rule), replaced photos and logos deleted, previews kept apart
    (`photoStoreConnected`). Live since Dec 25: store `afta10-photos-live` is connected; first real uploads (a logo and a product photo) worked (see `docs/DEPLOY.md`).
-3. **Real email. BUILT (Dec 25, 2026)** in pull request #9: Resend sender, branded code email, send limits, masked logs,
-   "couldn't send" message. Switches on when `EMAIL_PROVIDER=resend` and `RESEND_API_KEY` are set on Production, after
-   afta10.com is bought and verified in Resend (steps in `docs/DEPLOY.md`).
-4. **Password changes:** "change password" for everyone, "forgot password" by email code, and force staff to change
-   their temporary password on first sign-in.
+3. **Real email. LIVE (Dec 25, 2026)** (pull request #9): codes are emailed from `codes@afta10.com` through Resend; domain
+   afta10.com bought through Vercel (auto-renew on), Resend records and a DMARC record (`p=none`) in Vercel DNS. Setup steps in
+   `docs/DEPLOY.md`. Tested by the founder with a real sign-up.
+4. **Password changes. BUILT (Dec 25, 2026)** in pull request #10: "Change password" (vendor account → Password, admin → Change
+   password), "Forgot password?" by email code on both sign-in pages, staff must replace their temporary password at first sign-in.
+   The master may change or reset its own password (rule 9 in `CLAUDE.md`).
 5. **Customers and orders in the database** (roadmap M3–M5): customer accounts (Google sign-in), cart and checkout on
    the server, orders against real vendor products, vendor order queue, so the sales dashboard shows real sales.
 6. Vendor ID check before approval, using the `KycProvider` interface.

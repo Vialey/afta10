@@ -10,6 +10,7 @@ import type { FormState } from "@/components/forms";
 import { auditLog, db, users, vendorProfiles, type AdminPermissions } from "@/db";
 import { createUser, emailTaken, signIn } from "@/lib/auth/accounts";
 import { passwordProblem } from "@/lib/auth/password";
+import { changePassword, requestPasswordReset, resetPassword } from "@/lib/auth/passwords";
 import { canManageStaff, whyNot, type StaffAction } from "@/lib/auth/permissions";
 import { endAllSessions, endSession, requireUser, startSession } from "@/lib/auth/session";
 import { EMAIL_RE } from "@/lib/validation";
@@ -17,7 +18,14 @@ import { EMAIL_RE } from "@/lib/validation";
 const str = (f: FormData, k: string) => String(f.get(k) ?? "");
 const ACTIONS: StaffAction[] = ["block", "unblock", "remove", "restore", "approveVendor", "rejectVendor"];
 
-const staff = () => requireUser(["master", "admin"], "/admin/login");
+const STAFF_ROLES: ("master" | "admin")[] = ["master", "admin"];
+
+/** The signed-in master or staff member. Staff still on a temporary password are sent to choose their own first. */
+async function staff() {
+  const me = await requireUser(STAFF_ROLES, "/admin/login");
+  if (me.mustChangePassword) redirect("/admin/password");
+  return me;
+}
 
 async function log(actorId: string, action: string, targetId: string | null, details?: string) {
   await db.insert(auditLog).values({ id: randomUUID(), actorId, action, targetId, details });
@@ -28,7 +36,33 @@ export async function loginStaff(_: FormState, f: FormData): Promise<FormState> 
   if (!result.ok) return { error: result.message };
   await startSession(result.user.id);
   await log(result.user.id, "signed_in", result.user.id);
-  redirect("/admin");
+  redirect(result.user.mustChangePassword ? "/admin/password" : "/admin");
+}
+
+export async function requestStaffReset(_: FormState, f: FormData): Promise<FormState> {
+  const email = str(f, "email").trim();
+  if (!email) return { error: "Enter your email address." };
+  const { notice, devCode } = await requestPasswordReset(email, STAFF_ROLES);
+  return { notice, devCode, values: { email } };
+}
+
+export async function resetStaffPassword(_: FormState, f: FormData): Promise<FormState> {
+  const email = str(f, "email");
+  if (str(f, "password") !== str(f, "confirm")) return { fieldErrors: { confirm: "The passwords don't match." }, values: { email } };
+  const result = await resetPassword(email, STAFF_ROLES, str(f, "code"), str(f, "password"));
+  if ("error" in result) return { error: result.error, values: { email } };
+  redirect("/admin/login?reset=1");
+}
+
+/** Change password, also used for the required change of a temporary password at first sign-in. */
+export async function changeStaffPassword(_: FormState, f: FormData): Promise<FormState> {
+  const me = await requireUser(STAFF_ROLES, "/admin/login");
+  if (str(f, "password") !== str(f, "confirm")) return { fieldErrors: { confirm: "The passwords don't match." } };
+  const result = await changePassword(me, str(f, "current"), str(f, "password"));
+  if ("error" in result) return result.field ? { fieldErrors: { [result.field]: result.error } } : { error: result.error };
+  await startSession(me.id); // every session was ended, including this one: keep this device signed in
+  if (me.mustChangePassword) redirect("/admin");
+  return { notice: "Password changed. Any other device signed in to your account has been signed out." };
 }
 
 export async function logoutStaff() {
@@ -95,10 +129,10 @@ export async function createAdmin(_: FormState, f: FormData): Promise<FormState>
   if (pw) fieldErrors.password = pw;
   if (Object.keys(fieldErrors).length) return { fieldErrors, error: "Please fix the highlighted fields." };
   const permissions = readPermissions(f);
-  const admin = await createUser({ email, password, legalName: name, dateOfBirth: null, role: "admin", permissions, verified: true });
+  const admin = await createUser({ email, password, legalName: name, dateOfBirth: null, role: "admin", permissions, verified: true, temporaryPassword: true });
   await log(actor.id, "admin_created", admin.id, JSON.stringify(permissions));
   revalidatePath("/admin/staff");
-  return { notice: `Staff account created for ${admin.email}. Give them the temporary password in person, and ask them to keep it private.` };
+  return { notice: `Staff account created for ${admin.email}. Give them the temporary password in person. They'll be asked to choose their own password when they first sign in.` };
 }
 
 /** Master only: change what a staff account may do. */

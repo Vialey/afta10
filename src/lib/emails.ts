@@ -1,25 +1,61 @@
 // The text of emails the site sends. Plain text always, plus a simple branded HTML version.
 // Only digits and fixed words are placed into the HTML, so nothing needs escaping.
 
-export function verificationEmail(code: string, minutes: number) {
-  const subject = `${code} is your Afta 10 code`;
-  const text = [
-    `Your Afta 10 verification code is ${code}.`,
-    `It expires in ${minutes} minutes.`,
-    "",
-    "If you didn't ask for this code, you can ignore this email. Nobody can use your email address without it.",
-    "",
-    "Afta 10, the 24-hour market for St. Vincent and the Grenadines",
-  ].join("\n");
-  const html = `<!DOCTYPE html><html><body style="margin:0;background:#F6F4EF;font-family:Inter,Arial,sans-serif;color:#0B1D3A">
+const FOOTER = "Afta 10, the 24-hour market for St. Vincent and the Grenadines";
+
+function layout(rows: string) {
+  return `<!DOCTYPE html><html><body style="margin:0;background:#F6F4EF;font-family:Inter,Arial,sans-serif;color:#0B1D3A">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:14px;overflow:hidden">
 <tr><td style="background:#0B1D3A;padding:18px 24px;color:#FFC93C;font-size:22px;font-weight:800">AFTA 10</td></tr>
-<tr><td style="padding:28px 24px 8px;font-size:16px">Your verification code is</td></tr>
-<tr><td style="padding:0 24px"><div style="display:inline-block;background:#FFC93C;color:#0B1D3A;font-size:34px;font-weight:800;letter-spacing:6px;padding:12px 20px;border-radius:10px">${code}</div></td></tr>
-<tr><td style="padding:16px 24px 8px;font-size:15px">It expires in ${minutes} minutes.</td></tr>
-<tr><td style="padding:8px 24px 28px;font-size:14px;color:#4b5568">If you didn't ask for this code, you can ignore this email. Nobody can use your email address without it.</td></tr>
-<tr><td style="background:#FFF6E3;padding:14px 24px;font-size:13px;color:#4b5568">Afta 10, the 24-hour market for St. Vincent and the Grenadines</td></tr>
+${rows}
+<tr><td style="background:#FFF6E3;padding:14px 24px;font-size:13px;color:#4b5568">${FOOTER}</td></tr>
 </table></td></tr></table></body></html>`;
+}
+
+const p = (text: string, style = "padding:8px 24px;font-size:15px") => `<tr><td style="${style}">${text}</td></tr>`;
+
+function codeEmail(code: string, minutes: number, intro: string, subject: string, ignore: string) {
+  const text = [`${intro} ${code}.`, `It expires in ${minutes} minutes.`, "", ignore, "", FOOTER].join("\n");
+  const html = layout(
+    p(intro.replace(/:$/, "") + ":", "padding:28px 24px 8px;font-size:16px") +
+      `<tr><td style="padding:0 24px"><div style="display:inline-block;background:#FFC93C;color:#0B1D3A;font-size:34px;font-weight:800;letter-spacing:6px;padding:12px 20px;border-radius:10px">${code}</div></td></tr>` +
+      p(`It expires in ${minutes} minutes.`, "padding:16px 24px 8px;font-size:15px") +
+      p(ignore, "padding:8px 24px 28px;font-size:14px;color:#4b5568"),
+  );
   return { subject, text, html };
+}
+
+export function verificationEmail(code: string, minutes: number) {
+  return codeEmail(
+    code,
+    minutes,
+    "Your Afta 10 verification code is",
+    `${code} is your Afta 10 code`,
+    "If you didn't ask for this code, you can ignore this email. Nobody can use your email address without it.",
+  );
+}
+
+export function passwordResetEmail(code: string, minutes: number) {
+  return codeEmail(
+    code,
+    minutes,
+    "Your code to choose a new Afta 10 password is",
+    `${code} is your Afta 10 password reset code`,
+    "If you didn't ask to reset your password, ignore this email: your password stays the same. Never share this code; Afta 10 staff will never ask for it.",
+  );
+}
+
+export function passwordChangedEmail() {
+  const subject = "Your Afta 10 password was changed";
+  const lines = [
+    "The password for your Afta 10 account was just changed, and every device signed in to it was signed out.",
+    "If this was you, there's nothing more to do.",
+    "If it wasn't you, use “Forgot password?” on the sign-in page straight away to choose a new password, and contact Afta 10 support.",
+  ];
+  return {
+    subject,
+    text: [...lines, "", FOOTER].join("\n"),
+    html: layout(p(lines[0], "padding:28px 24px 8px;font-size:16px") + p(lines[1]) + p(lines[2], "padding:8px 24px 28px;font-size:15px")),
+  };
 }
