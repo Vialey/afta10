@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { and, desc, eq } from "drizzle-orm";
 import { HomeView } from "@/components/HomeView";
+import { AddToCart } from "@/components/AddToCart";
 import { ProductTile } from "@/components/ProductTile";
 import { db, products, users, vendorProfiles } from "@/db";
 
@@ -31,6 +32,7 @@ export default async function HomePage() {
         {rows.map(({ product, profile }) => (
           <div key={product.id} className="w-[220px] shrink-0 snap-start">
             <ProductTile product={product} storeColor={profile.storeColor}>
+              <AddToCart productId={product.id} name={product.name} disabled={!product.inStock} />
               <Link href={`/store/${profile.userId}`} className="mt-2 inline-flex min-h-11 items-center justify-center rounded-lg border border-line text-sm font-semibold hover:bg-paper">
                 {profile.businessName}
               </Link>

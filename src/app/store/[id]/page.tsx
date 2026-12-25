@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
+import { AddToCart } from "@/components/AddToCart";
 import { ProductTile } from "@/components/ProductTile";
 import { db, products, users, vendorProfiles } from "@/db";
 import { currentUser } from "@/lib/auth/session";
@@ -52,11 +53,12 @@ export default async function StorePage({ params }: { params: Promise<{ id: stri
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
           {list.map((p) => (
-            <ProductTile key={p.id} product={p} storeColor={row.profile.storeColor} />
+            <ProductTile key={p.id} product={p} storeColor={row.profile.storeColor}>
+              {live && <AddToCart productId={p.id} name={p.name} disabled={!p.inStock} />}
+            </ProductTile>
           ))}
         </div>
       )}
-      <p className="mt-6 text-sm text-mute">Ordering from vendor stores is coming next; for now this shows how your store and products look to customers.</p>
     </div>
   );
 }

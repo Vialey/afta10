@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { getCategory, getVendor } from "@/lib/data";
 import { isOpenAt, statusLabel } from "@/lib/hours";
 import { formatEC } from "@/lib/money";
 import type { Item } from "@/lib/types";
-import { useNow, useStore } from "@/store/AppStore";
+import { useNow } from "@/store/AppStore";
 import { CategoryArt } from "./CategoryArt";
 
 export function OpenPill({ open, label }: { open: boolean; label: string }) {
@@ -19,8 +18,6 @@ export function OpenPill({ open, label }: { open: boolean; label: string }) {
 
 export function ProductCard({ item, className = "" }: { item: Item; className?: string }) {
   const now = useNow();
-  const { addToCart } = useStore();
-  const [added, setAdded] = useState(false);
   const vendor = getVendor(item.vendorId)!;
   const category = getCategory(item.category)!;
   const open = now ? isOpenAt(vendor, now) : true;
@@ -40,17 +37,7 @@ export function ProductCard({ item, className = "" }: { item: Item; className?: 
           ★ {vendor.rating} · {item.prepMinutes ? `ready in ${item.prepMinutes} min` : "instant"}
         </p>
         <p className="mt-1 text-xl font-bold whitespace-nowrap">{formatEC(item.priceCents)}</p>
-        <button
-          disabled={!open}
-          onClick={() => {
-            addToCart(item.id);
-            setAdded(true);
-            setTimeout(() => setAdded(false), 900);
-          }}
-          className="mt-auto min-h-11 rounded-lg bg-sun font-semibold text-night hover:bg-sun-dark disabled:cursor-not-allowed disabled:bg-line disabled:text-mute"
-        >
-          {!open ? "Closed now" : added ? "Added ✓" : "Add to cart"}
-        </button>
+        <p className="mt-auto rounded-lg bg-paper px-3 py-2.5 text-center text-sm font-semibold text-mute">Example shop: can&apos;t be ordered from</p>
       </div>
     </article>
   );

@@ -4,9 +4,9 @@ import { localParts } from "./hours";
 import type { Fulfilment } from "./types";
 
 export const SERVICE_FEE_RATE = 0.05;
-const BASE_DELIVERY_CENTS = 500;
+export const BASE_DELIVERY_CENTS = 500;
 const PER_MILE_CENTS = 200;
-const AFTER_MIDNIGHT_CENTS = 300; // between midnight and 6 a.m.
+export const AFTER_MIDNIGHT_CENTS = 300; // between midnight and 6 a.m.
 
 export interface CartLine {
   itemId: string;

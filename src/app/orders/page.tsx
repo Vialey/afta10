@@ -1,40 +1,51 @@
-"use client";
-
 import Link from "next/link";
-import { getVendor } from "@/lib/data";
+import { requireCustomer } from "@/lib/customer";
 import { formatEC } from "@/lib/money";
-import { useStore } from "@/store/AppStore";
+import { customerOrders } from "@/lib/orders";
+import { SHOPPER_STATUS, shortOrderNo, TONE_CLASS } from "@/lib/orderStatus";
+import { ClearCart } from "./ClearCart";
 
-const STATUS_LABEL = {
-  placed: "Placed",
-  accepted: "Accepted",
-  preparing: "Preparing",
-  ready: "Ready",
-  completed: "Completed",
-  cancelled: "Cancelled",
-} as const;
+export const metadata = { title: "Your orders" };
 
-export default function OrdersPage() {
-  const { state } = useStore();
+const when = (d: Date) => d.toLocaleString("en-US", { timeZone: "America/St_Vincent", dateStyle: "medium", timeStyle: "short" });
+
+export default async function OrdersPage({ searchParams }: { searchParams: Promise<{ placed?: string }> }) {
+  const user = await requireCustomer();
+  const { placed } = await searchParams;
+  const list = await customerOrders(user.id);
+  const justPlaced = placed ? list.filter((r) => r.order.checkoutId === placed) : [];
+
   return (
     <div className="mx-auto max-w-3xl">
       <h1 className="mb-4 text-3xl font-extrabold">Your orders</h1>
-      {state.orders.length === 0 && (
-        <p className="rounded-xl border border-dashed border-line bg-white p-8 text-center text-mute">No orders yet.</p>
+      {justPlaced.length > 0 && (
+        <div role="status" className="mb-4 rounded-xl bg-ok-bg p-4 text-ok">
+          <ClearCart />
+          <b>Thank you! {justPlaced.length > 1 ? `Your ${justPlaced.length} orders were` : "Your order was"} sent to the shop.</b> This was a pretend payment: no money was taken. Open an
+          order to see its hand-off code.
+        </div>
+      )}
+      {list.length === 0 && (
+        <p className="rounded-xl border border-dashed border-line bg-white p-8 text-center text-mute">
+          No orders yet. <Link href="/" className="font-semibold text-ink underline">Start shopping</Link>
+        </p>
       )}
       <ul className="flex flex-col gap-3">
-        {state.orders.map((o) => (
-          <li key={o.id}>
-            <Link href={`/orders/${o.id}`} className="flex items-center gap-4 rounded-xl border border-line bg-white p-4 hover:border-night">
-              <span className="flex-1">
-                <b>Order #{o.id}</b> · {getVendor(o.vendorId)?.name}
-                <span className="block text-sm text-mute">{new Date(o.createdAt).toLocaleString("en-US", { timeZone: "America/St_Vincent" })}</span>
-              </span>
-              <span className="rounded-full bg-paper px-3 py-1 text-sm font-semibold">{STATUS_LABEL[o.status]}</span>
-              <b className="whitespace-nowrap">{formatEC(o.totalCents)}</b>
-            </Link>
-          </li>
-        ))}
+        {list.map(({ order: o, vendorName }) => {
+          const s = SHOPPER_STATUS[o.status];
+          return (
+            <li key={o.id}>
+              <Link href={`/orders/${o.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-white p-4 hover:border-night">
+                <span className="min-w-0 flex-1">
+                  <b>Order #{shortOrderNo(o.id)}</b> · {vendorName}
+                  <span className="block text-sm text-mute">{when(o.placedAt)} · {o.fulfilment === "delivery" ? "Delivery" : "Pickup"}</span>
+                </span>
+                <span className={`rounded-full px-3 py-1 text-sm font-semibold ${TONE_CLASS[s.tone]}`}>{s.label}</span>
+                <b className="whitespace-nowrap">{formatEC(o.totalCents)}</b>
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

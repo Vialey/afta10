@@ -115,10 +115,15 @@ Ask the founder before adding any paid service.
    the founder), staff must replace temporary passwords, the master may change or reset its own password.
 5. **Customers and orders in the database** (roadmap M3–M5), approved Dec 25, 2026 in three stages, with **pretend payments**
    (no money moves until a payment provider is chosen and the ID check exists) and **email sign-in first** (Google later):
-   - **Stage 1, shopper accounts. BUILT** in pull request #11: sign-up/sign-in/verify/forgot/change password at `/account/...`,
+   - **Stage 1, shopper accounts. LIVE** (pull request #11): sign-up/sign-in/verify/forgot/change password at `/account/...`,
      account page with name, phone (not SMS-checked), saved addresses; header shows who is signed in; staff "Shoppers" filter.
-   - Stage 2: cart and checkout on the server with approved vendors' real products, one order per vendor, delivery/pickup,
-     5% service fee, pretend payment; sample shops stay visible but can't be ordered from.
+   - **Stage 2, cart and checkout. BUILT** in pull request #12: "Add to cart" on approved vendors' products (home shelf and
+     store pages), cart and checkout priced on the server, one order per shop, delivery (saved address) or pickup, 5% service
+     fee, pretend payment, hand-off code, shopper order list and order page. Sample shops show "Example shop: can't be ordered
+     from". Also: new "Testing" bar wording and a branded 404 page.
+     Known gaps: real vendors have no opening hours or delivery options yet (all treated as open, delivery and pickup both
+     offered, the vendor delivers); delivery fee has no distance part (no map pins yet); Plus isn't applied to real orders.
+     Open question for the founder: for pickup, should the shop's street address be shown to the shopper once the shop accepts?
    - Stage 3: vendor Orders tab (accept/decline, ready, complete, auto-cancel), shopper order page with hand-off code, real sales
      in the dashboard. Per-order chat afterwards.
 6. Vendor ID check before approval, using the `KycProvider` interface. **On hold** (founder, Dec 25, 2026).

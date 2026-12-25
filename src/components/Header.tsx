@@ -41,7 +41,7 @@ export function Header() {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const boxRef = useRef<HTMLFormElement>(null);
-  const count = state.cart.reduce((n, l) => n + l.qty, 0);
+  const count = state.basket.reduce((n, l) => n + l.qty, 0);
 
   const s = suggest(q);
   const options: Option[] = [

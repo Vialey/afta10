@@ -50,9 +50,14 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       </div>
       {welcome && (
         <p role="status" className="mb-4 rounded-xl bg-ok-bg p-4 text-ok">
-          Your email is confirmed and your account is ready. <Link href="/" className="font-semibold underline">Start shopping</Link>
+          Your email is confirmed and your account is ready. <Link href="/" className="font-semibold underline">Start shopping</Link> or{" "}
+          <Link href="/cart" className="font-semibold underline">go to your cart</Link>.
         </p>
       )}
+
+      <Link href="/orders" className={`${card} flex min-h-11 items-center justify-between font-semibold hover:border-night`}>
+        Your orders <span aria-hidden>→</span>
+      </Link>
 
       <section className={card}>
         <h2 className="mb-3 text-lg font-bold">Your details</h2>
