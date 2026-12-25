@@ -26,7 +26,7 @@ export async function register() {
   } catch (e) {
     // Never stop the site from starting. Two servers starting at the same moment can both try to add the
     // same account; the database refuses the second copy and the next start finds the account in place.
-    log(`Start-up account check did not finish: ${e instanceof Error ? e.message : String(e)}`);
+    log(`Start-up account check did not finish: ${safeReason(e)}`);
   }
 }
 
@@ -59,4 +59,15 @@ async function prepare(temporary: boolean, log: (line: string) => void) {
   const vendorOk = !!DEMO_VENDOR_PASSWORD && !passwordProblem(DEMO_VENDOR_PASSWORD);
   if (DEMO_VENDOR_PASSWORD && !vendorOk) log("DEMO_VENDOR_PASSWORD is too weak; the sample vendor was left out.");
   await seedDemo(db, log, { master, staff: false, vendorPassword: vendorOk ? DEMO_VENDOR_PASSWORD! : null });
+}
+
+/**
+ * A short reason for the log, never the full error: database errors include the query's values (emails,
+ * names, password hashes), which must never be written to logs.
+ */
+export function safeReason(e: unknown): string {
+  const cause = e instanceof Error && e.cause instanceof Error ? e.cause.message : "";
+  if (/UNIQUE/i.test(cause)) return "another server added the same account at the same moment (harmless; the account exists).";
+  const code = e instanceof Error && e.cause && typeof (e.cause as { code?: unknown }).code === "string" ? (e.cause as { code: string }).code : "";
+  return code ? `database error ${code}.` : "unexpected error (details withheld so no personal data reaches the logs).";
 }

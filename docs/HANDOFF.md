@@ -87,8 +87,7 @@ rights; the master controls all other accounts.
 
 ## Known limitations (be honest with the founder about these)
 
-1. **Test mode is not permanent.** Data resets when Vercel starts fresh servers, and Vercel ran two servers at once
-   after the deploy, each with its own database, so a sign-in can "disappear" between requests. Fix: hosted database.
+1. ~~Test mode is not permanent.~~ Fixed Dec 25: the live site uses the permanent Turso database.
 2. **No real email.** Codes show on screen in test mode (`src/lib/providers/email.ts` is a console mock).
 3. **Photos live in `/tmp` on Vercel** and vanish on reset. Fix: cloud storage.
 4. **The customer shop is still the browser-only demo** (`src/store/AppStore.tsx`, sample data in `src/lib/data.ts`).
@@ -101,12 +100,11 @@ rights; the master controls all other accounts.
 Work on a branch and open a pull request for each; check the Vercel preview before merging into `main`.
 Ask the founder before adding any paid service.
 
-1. **Permanent database.** Code done on branch `claude/permanent-database`: reads `TURSO_DATABASE_URL`/`TURSO_AUTH_TOKEN`
-   (or `DATABASE_URL`/`DATABASE_AUTH_TOKEN`), runs migrations before every Vercel build (`vercel.json` → `npm run vercel-build`),
-   and adds the master and sample vendor at start-up only if missing (no terminal needed). Sample sales are saved in batches
-   with fixed ids, so two servers starting together cannot double them. Sign-up codes stay on screen until `EMAIL_PROVIDER`
-   is set. Founder connects Turso through the Vercel Marketplace (steps in `docs/DEPLOY.md`). Done when the live site
-   keeps accounts across redeploys and between requests.
+1. **Permanent database. DONE (Dec 25, 2026).** Turso database `database-purple-cloud` (free Starter plan) is connected
+   through the Vercel Marketplace. The live site switched over with pull request #5: build log "Database is up to date.", and
+   start-up created the master and sample vendor (two servers started together; the second was refused as designed). Pull
+   requests #4 (code), #5 (previews never use the live database unless `PREVIEW_HAS_OWN_DATABASE=true`) and #6 (no account
+   details in start-up logs). Turso is also attached to Preview, which is harmless because of #5; unticking Preview is tidier.
 2. **Cloud photo storage.** Replace the file writes in `src/lib/storage.ts` with Vercel Blob or Cloudflare R2, keeping the
    byte check, size limit and "public only when approved" rule.
 3. **Real email** for sign-up codes (e.g. Resend) behind `EmailProvider`; stop showing codes on screen on production.
