@@ -14,7 +14,7 @@ Update this file whenever something is confirmed or changes.
   PostgreSQL later.
 - Permanent database: **Turso** free plan, connected through the Vercel Marketplace; `afta10-live` (Production) and
   `afta10-preview` (Preview), US East region next to the Vercel servers (Dec 24, 2026).
-- Picture storage: **Vercel Blob**, private store `afta10-photos`, Production only (Dec 25, 2026). Chosen over Cloudflare R2:
+- Picture storage: **Vercel Blob**, private store `afta10-photos-live` (Dec 25, 2026). Chosen over Cloudflare R2:
   no second account or hand-copied keys; the private store keeps the "public only once approved" rule in our own code.
 - Hosting: **Vercel** (Hobby, free) for now; move to Pro (about US$20/month) before taking real orders.
 - Accounts: one **master** account (created from the command line only) controls everything; **staff** accounts get only the

@@ -89,7 +89,7 @@ rights; the master controls all other accounts.
 
 1. ~~Test mode is not permanent.~~ Fixed Dec 25: the live site uses the permanent Turso database.
 2. **No real email.** Codes show on screen in test mode (`src/lib/providers/email.ts` is a console mock).
-3. **Photos:** permanent on the live site once the `afta10-photos` Blob store is connected (task 2). Previews still keep them in `/tmp`.
+3. **Photos:** permanent on the live site once the `afta10-photos-live` Blob store is connected (task 2). Previews still keep them in `/tmp`.
 4. **The customer shop is still the browser-only demo** (`src/store/AppStore.tsx`, sample data in `src/lib/data.ts`).
    Vendor products appear on the home page shelf and store pages but cannot be ordered yet.
 5. Staff accounts get a temporary password from the master; there is no "change password" or "forgot password" yet.
@@ -107,7 +107,7 @@ Ask the founder before adding any paid service.
    details in start-up logs). Turso is also attached to Preview, which is harmless because of #5; unticking Preview is tidier.
 2. **Cloud photo storage. DONE (Dec 25, 2026)** in pull request #7: private Vercel Blob store behind `src/lib/storage.ts`
    (same byte check, 5 MB limit, random names and approval rule), replaced photos and logos deleted, previews kept apart
-   (`photoStoreConnected`). Needs the `afta10-photos` store connected to Production (see `docs/DEPLOY.md`).
+   (`photoStoreConnected`). Live since Dec 25: store `afta10-photos-live` is connected; first real uploads (a logo and a product photo) worked (see `docs/DEPLOY.md`).
 3. **Real email** for sign-up codes (e.g. Resend) behind `EmailProvider`; stop showing codes on screen on production.
 4. **Password changes:** "change password" for everyone, "forgot password" by email code, and force staff to change
    their temporary password on first sign-in.

@@ -231,9 +231,9 @@ it in the database.
 Without a photo store, pictures that vendors upload are saved on the Vercel server's own disk, which Vercel empties
 whenever it starts a new server. With a Blob store connected, pictures are permanent.
 
-1. Vercel → **afta10** → **Storage** → **Create** → **Blob**. Name it `afta10-photos` and choose **Private** access.
-2. Connect it to **Production only** (untick Preview and Development). Vercel adds `BLOB_READ_WRITE_TOKEN` itself;
-   never copy it anywhere.
+1. Vercel → **afta10** → **Storage** → **Create** → **Blob**. Name it `afta10-photos-live` (the live store's name) and choose **Private** access.
+2. Connect it to the afta10 project. Vercel adds `BLOB_READ_WRITE_TOKEN` itself; never copy it anywhere. The live store
+   is attached to all environments, which is safe: previews never use it (see below).
 3. Redeploy (merging any pull request does this).
 
 How the code uses it (`src/lib/storage.ts`):
