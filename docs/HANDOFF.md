@@ -124,7 +124,7 @@ Ask the founder before adding any paid service.
      Known gaps: real vendors have no opening hours or delivery options yet (all treated as open, delivery and pickup both
      offered, the vendor delivers); delivery fee has no distance part (no map pins yet); Plus isn't applied to real orders.
      Open question for the founder: for pickup, should the shop's street address be shown to the shopper once the shop accepts?
-   - **Stage 3, shops handle orders. BUILT** in pull request #13: vendor Orders tab (accept, decline with a reason, ready,
+   - **Stage 3, shops handle orders. LIVE** (pull request #13, Dec 25, 2026): vendor Orders tab (accept, decline with a reason, ready,
      complete with the shopper's hand-off code, cancel with a reason), auto-cancel after 15 minutes, shopper progress steps and
      cancel-before-accept, emails at each step, pages update themselves, completed orders in the sales dashboard. The old demo
      order desk now leads to the Orders tab.
