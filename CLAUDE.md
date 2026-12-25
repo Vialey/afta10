@@ -29,8 +29,9 @@ Two layers live side by side:
 - Public vendor store: `/store/[id]` (only approved + active). Home page shows a shelf of approved vendors' products.
 - **Master and staff** (`/admin/...`): accounts list with approve / reject / block / unblock / remove / restore, staff
   management (master only), activity log (`audit_log`). Rules in `src/lib/auth/permissions.ts` (tested).
-- Uploads: `src/lib/storage.ts` checks real image bytes, 5 MB max, random names, saved in `storage/uploads/`, served by `/media/[name]`.
-  Before launch, move to cloud storage.
+- Uploads: `src/lib/storage.ts` checks real image bytes, 5 MB max, random names, served by `/media/[name]`. Saved in the private
+  Vercel Blob store on the live site (`photoStoreConnected()`: `BLOB_READ_WRITE_TOKEN` plus the permanent database), otherwise in
+  `storage/uploads/` (or `/tmp` on Vercel). Replaced photos and logos are deleted (`deleteImage`).
 - Scripts: `npm run setup` (migrate + demo data), `npm run master:create`, `npm run db:generate` after schema changes.
 - **Vercel previews** (`VERCEL_ENV=preview`, no `DATABASE_URL`): `src/instrumentation.ts` creates a temporary database in `/tmp`
   and loads the demo accounts (`src/db/seed.ts`) when a server starts; uploads go to `/tmp` too; email codes show on screen.
@@ -70,7 +71,7 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 - Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS 4. Customer site, vendor dashboard and admin live in one app.
 - Drizzle ORM + libsql (SQLite locally). Own session-based auth (no Auth.js yet); Google sign-in for customers still to add.
 - Planned: Meilisearch behind a `SearchService` interface; SMS phone verification; real email, payment and ID-check providers.
-- Tests: Vitest (`npm test`) for logic in `src/lib` (39 tests). Add Playwright for the main flows.
+- Tests: Vitest (`npm test`) for logic in `src/lib` (46 tests). Add Playwright for the main flows.
 
 ## Non-negotiable rules
 

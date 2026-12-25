@@ -226,6 +226,25 @@ it in the database.
 
 ---
 
+## Permanent photo storage (Vercel Blob)
+
+Without a photo store, pictures that vendors upload are saved on the Vercel server's own disk, which Vercel empties
+whenever it starts a new server. With a Blob store connected, pictures are permanent.
+
+1. Vercel → **afta10** → **Storage** → **Create** → **Blob**. Name it `afta10-photos` and choose **Private** access.
+2. Connect it to **Production only** (untick Preview and Development). Vercel adds `BLOB_READ_WRITE_TOKEN` itself;
+   never copy it anywhere.
+3. Redeploy (merging any pull request does this).
+
+How the code uses it (`src/lib/storage.ts`):
+- The store is **private**: no picture can be opened by its Blob address. `/media/[name]` fetches it on the server and
+  only shows it publicly once its vendor is approved and active (otherwise only to the vendor and staff).
+- It is only used where the permanent database is (`photoStoreConnected()` in `src/lib/env.ts`), so preview links never
+  write into the live photo store, even if Preview was ticked by mistake. Previews keep pictures in `/tmp`.
+- When a vendor replaces a product photo or the store logo, the old picture is deleted.
+- Hobby plan: free within Vercel's monthly Blob allowance (Vercel shows it when you create the store). Hobby is never
+  charged extra; if the allowance runs out, Blob pauses until the next month.
+
 ## Live site in test mode (no hosted database yet)
 
 The live site can run the accounts in **test mode**: a temporary database on Vercel's server that resets whenever
