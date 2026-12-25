@@ -8,7 +8,8 @@ const dir = mkdtempSync(path.join(tmpdir(), "afta10-orders-"));
 let db: typeof import("@/db");
 let ordersMod: typeof import("../orders");
 let accounts: typeof import("../auth/accounts");
-const evening = new Date("2026-12-25T02:00:00Z"); // 10 p.m. in St. Vincent
+// 10 p.m. in St. Vincent, in the future: opening orders runs the auto-cancel check against the real clock.
+const evening = new Date("2030-12-25T02:00:00Z");
 
 beforeAll(async () => {
   for (const k of ["VERCEL", "VERCEL_ENV", "EMAIL_PROVIDER", "RESEND_API_KEY", "TURSO_DATABASE_URL"]) vi.stubEnv(k, "");
@@ -93,5 +94,75 @@ describe("placing orders", () => {
     expect(await ordersMod.placeOrders(me, { lines, fulfilment: "delivery", addressId: theirs, expectedTotalCents: totalCents }, evening)).toMatchObject({ error: expect.stringMatching(/delivery address/) });
     expect(await ordersMod.placeOrders(a, { lines, fulfilment: "delivery", expectedTotalCents: totalCents }, evening)).toMatchObject({ error: expect.stringMatching(/shopper accounts/) });
     expect(await ordersMod.customerOrders(me.id)).toHaveLength(0);
+  });
+});
+
+describe("order steps", () => {
+  async function newOrder(fulfilment: "delivery" | "pickup" = "delivery", at = evening) {
+    const [v, me] = [await shop(), await person("customer")];
+    const p = await product(v.id, 1000);
+    const addr = await address(me.id);
+    const lines = [{ productId: p, qty: 1 }];
+    const { totalCents } = await ordersMod.quoteBasket(lines, fulfilment, at);
+    const res = await ordersMod.placeOrders(me, { lines, fulfilment, addressId: addr, expectedTotalCents: totalCents }, at);
+    if (!("ok" in res)) throw new Error(res.error);
+    const order = (await ordersMod.customerOrder(me.id, res.orderIds[0]))!.order;
+    return { v, me, order };
+  }
+  const soon = (min: number) => new Date(evening.getTime() + min * 60_000);
+
+  it("goes accept → ready → complete with the right hand-off code, and the shop sees only a first name", async () => {
+    const { v, me, order } = await newOrder();
+    let list = await ordersMod.vendorOrders(v.id, soon(1));
+    expect(list.open[0]).toMatchObject({ shopperFirstName: "Kesha", deliveryAddress: null });
+    expect(JSON.stringify(list)).not.toContain("Williams");
+
+    expect(await ordersMod.vendorOrderStep(v, order.id, "accept", {}, soon(2))).toHaveProperty("ok", true);
+    list = await ordersMod.vendorOrders(v.id, soon(3));
+    expect(list.open[0].deliveryAddress).toBe("12 Bay Street, Kingstown");
+    expect(await ordersMod.vendorOrderStep(v, order.id, "ready", {}, soon(10))).toHaveProperty("ok", true);
+    expect(await ordersMod.vendorOrderStep(v, order.id, "complete", { code: "0000" === order.handoffCode ? "1111" : "0000" }, soon(20))).toMatchObject({ error: expect.stringMatching(/wrong/) });
+    expect(await ordersMod.vendorOrderStep(v, order.id, "complete", { code: order.handoffCode! }, soon(20))).toHaveProperty("ok", true);
+    const done = (await ordersMod.customerOrder(me.id, order.id))!.order;
+    expect(done).toMatchObject({ status: "completed", handoffAttempts: 1 });
+    expect(done.completedAt).toBeTruthy();
+    list = await ordersMod.vendorOrders(v.id, soon(30));
+    expect(list.finished[0]).toMatchObject({ status: "completed", deliveryAddress: null });
+  });
+
+  it("locks completing after five wrong codes", async () => {
+    const { v, order } = await newOrder("pickup");
+    await ordersMod.vendorOrderStep(v, order.id, "accept", {}, soon(1));
+    const wrong = order.handoffCode === "9999" ? "1234" : "9999";
+    for (let i = 0; i < 5; i++) await ordersMod.vendorOrderStep(v, order.id, "complete", { code: wrong }, soon(2));
+    expect(await ordersMod.vendorOrderStep(v, order.id, "complete", { code: order.handoffCode! }, soon(3))).toMatchObject({ error: expect.stringMatching(/Too many/) });
+  });
+
+  it("needs a reason to decline, and only the order's own shop can act on it", async () => {
+    const { v, me, order } = await newOrder();
+    const other = await shop();
+    expect(await ordersMod.vendorOrderStep(other, order.id, "accept", {}, soon(1))).toMatchObject({ error: expect.stringMatching(/wasn't found/) });
+    expect(await ordersMod.vendorOrderStep(v, order.id, "decline", { reason: "whatever" }, soon(1))).toMatchObject({ error: expect.stringMatching(/reason/) });
+    expect(await ordersMod.vendorOrderStep(v, order.id, "decline", { reason: "Item sold out" }, soon(1))).toHaveProperty("ok", true);
+    expect((await ordersMod.customerOrder(me.id, order.id))!.order).toMatchObject({ status: "cancelled", cancelledBy: "vendor", cancelReason: "Item sold out" });
+    expect(await ordersMod.vendorOrderStep(v, order.id, "accept", {}, soon(2))).toHaveProperty("error");
+  });
+
+  it("cancels new orders automatically after 15 minutes, not before", async () => {
+    const { v, me, order } = await newOrder("pickup");
+    await ordersMod.expireStaleOrders(soon(14));
+    expect((await ordersMod.customerOrder(me.id, order.id))!.order.status).toBe("placed");
+    await ordersMod.expireStaleOrders(soon(15));
+    expect((await ordersMod.customerOrder(me.id, order.id))!.order).toMatchObject({ status: "cancelled", cancelledBy: "system" });
+    expect(await ordersMod.vendorOrderStep(v, order.id, "accept", {}, soon(16))).toMatchObject({ error: expect.stringMatching(/already cancelled/) });
+  });
+
+  it("lets the shopper cancel only before the shop accepts", async () => {
+    const now = evening;
+    const first = await newOrder("pickup", now);
+    expect(await ordersMod.shopperCancel(first.me, first.order.id, now)).toHaveProperty("ok", true);
+    const second = await newOrder("pickup", now);
+    await ordersMod.vendorOrderStep(second.v, second.order.id, "accept", {}, now);
+    expect(await ordersMod.shopperCancel(second.me, second.order.id, now)).toMatchObject({ error: expect.stringMatching(/already accepted/) });
   });
 });

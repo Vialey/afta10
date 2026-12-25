@@ -137,6 +137,15 @@ export const orders = sqliteTable(
     deliveryNotes: text("delivery_notes"),
     /** 4-digit code the shopper gives at hand-off, so the vendor knows it's the right person. */
     handoffCode: text("handoff_code"),
+    acceptedAt: integer("accepted_at", { mode: "timestamp_ms" }),
+    readyAt: integer("ready_at", { mode: "timestamp_ms" }),
+    completedAt: integer("completed_at", { mode: "timestamp_ms" }),
+    cancelledAt: integer("cancelled_at", { mode: "timestamp_ms" }),
+    /** Who cancelled: the shop (declined or couldn't finish), the shopper, or the system (not accepted in time). */
+    cancelledBy: text("cancelled_by", { enum: ["vendor", "customer", "system"] }),
+    cancelReason: text("cancel_reason"),
+    /** Wrong hand-off codes typed by the shop; completing locks after too many. */
+    handoffAttempts: integer("handoff_attempts").notNull().default(0),
     /** "pretend" while no payment provider is chosen: no money moves. */
     payment: text("payment", { enum: ["pretend", "card"] }),
     /** true for generated sample orders, so they can be cleared before launch. */

@@ -48,3 +48,6 @@ Update this file whenever something is confirmed or changes.
 - **SMS provider** for one-time codes in SVG.
 - **Vendor ID check:** whether vendors also go through the ID verification service before approval.
 - **Data protection law** that applies in SVG today (lawyer to confirm), and rules for alcohol and medicine delivery.
+- Orders (Dec 25, 2026, placeholders to confirm): a shop has 15 minutes to accept a new order or it is cancelled automatically;
+  shoppers can cancel until the shop accepts; the shop sees the delivery address only after accepting. Delivery fee EC$5
+  (+EC$3 midnight–6 a.m.), 5% service fee, unchanged.

@@ -42,7 +42,14 @@ Two layers live side by side:
   per shop, delivery fee (placeholder EC$5, +EC$3 after midnight, no distance yet) or pickup, 5% service fee. `placeOrders`
   refuses unavailable items and any total the shopper didn't see. Payment is **pretend** (`orders.payment = "pretend"`, no
   card, no money). Each order gets a 4-digit hand-off code. Shopper pages `/orders` and `/orders/[id]` (own orders only).
-  Sample shops (`src/lib/data.ts`) are examples only and can't be ordered from. Vendor side (accept, ready, complete) is stage 3.
+  Sample shops (`src/lib/data.ts`) are examples only and can't be ordered from.
+- **Order steps** (task 5 stage 3, rules in `src/lib/orderFlow.ts`): placed → accepted → ready → completed, or cancelled.
+  Vendor tab `/vendor-account/orders` (accept, decline with reason, ready, complete with the shopper's hand-off code, max 5 wrong
+  codes, cancel with reason). Shoppers can cancel until accepted. Orders not accepted within 15 minutes are cancelled by
+  `expireStaleOrders`, which runs whenever orders are read (no background timer on the Hobby plan). Vendors see the shopper's
+  first name only; the delivery address only while the order is accepted or ready. Emails (`src/lib/emails.ts`, order number
+  only): new order to the shop; accepted / ready / cancelled to the shopper. Links use `siteUrl()`. Pages refresh themselves
+  (`AutoRefresh`). Completed orders count in the vendor sales dashboard.
 - Public vendor store: `/store/[id]` (only approved + active). Home page shows a shelf of approved vendors' products.
 - **Master and staff** (`/admin/...`): accounts list with approve / reject / block / unblock / remove / restore, staff
   management (master only), activity log (`audit_log`). Rules in `src/lib/auth/permissions.ts` (tested).
@@ -64,8 +71,8 @@ Two layers live side by side:
 - `src/db/client.ts` opens the connection lazily (builds need no database); app code imports `@/db` (server-only).
 
 **Still browser-only demo (localStorage, `src/store/AppStore.tsx`):** the sample shops and shelves built on `src/lib/data.ts`
-(shown as examples), chat filter, demo clock. `/vendor-dashboard` ("demo order desk") and `/admin/demo` belong to the old demo
-checkout, which is gone; they are replaced in task 5 stage 3.
+(shown as examples), chat filter, demo clock. `/vendor-dashboard` now redirects to the vendor Orders tab. `/admin/demo` still shows
+the old demo's searches and chats. Per-order chat (`OrderChat`, `filterMessage`) is not wired to real orders yet.
 
 ## Reference material
 
@@ -87,7 +94,7 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 - Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS 4. Customer site, vendor dashboard and admin live in one app.
 - Drizzle ORM + libsql (SQLite locally). Own session-based auth (no Auth.js yet); Google sign-in for customers still to add.
 - Planned: Meilisearch behind a `SearchService` interface; SMS phone verification; real email, payment and ID-check providers.
-- Tests: Vitest (`npm test`) for logic in `src/lib` (85 tests). Add Playwright for the main flows.
+- Tests: Vitest (`npm test`) for logic in `src/lib` (94 tests). Add Playwright for the main flows.
 
 ## Non-negotiable rules
 

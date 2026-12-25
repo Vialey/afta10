@@ -3,7 +3,7 @@ import type { Order } from "@/db/schema";
 /** What each order status means to the shopper. */
 export const SHOPPER_STATUS: Record<Order["status"], { label: string; tone: "warn" | "ok" | "plain" }> = {
   placed: { label: "Waiting for the shop", tone: "warn" },
-  accepted: { label: "Accepted", tone: "ok" },
+  accepted: { label: "Being prepared", tone: "ok" },
   ready: { label: "Ready", tone: "ok" },
   completed: { label: "Completed", tone: "plain" },
   cancelled: { label: "Cancelled", tone: "plain" },

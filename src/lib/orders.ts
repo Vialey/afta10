@@ -2,10 +2,24 @@ import "server-only";
 // Real orders: quoting a basket and placing orders, always with prices read from the database here,
 // never from the browser. Payment is "pretend" until a payment provider is chosen: no money moves.
 import { randomInt, randomUUID } from "node:crypto";
-import { and, desc, eq, inArray } from "drizzle-orm";
-import { addresses, db, orderItems, orders, products, users, vendorProfiles, type User } from "@/db";
+import { and, desc, eq, inArray, lte, sql } from "drizzle-orm";
+import { addresses, db, orderItems, orders, products, users, vendorProfiles, type Order, type User } from "@/db";
+import { newOrderEmail, orderUpdateEmail } from "@/lib/emails";
+import { siteUrl } from "@/lib/env";
+import { ACCEPT_WINDOW_MINUTES, MAX_HANDOFF_ATTEMPTS, OPEN_STATUSES, VENDOR_REASONS, shopperCanCancel, vendorMove, type VendorAction } from "@/lib/orderFlow";
 import { cleanBasket, priceBasket, type PricedProduct, type Quote } from "@/lib/pricing";
+import { emailProvider, EmailSendError } from "@/lib/providers/email";
 import type { Fulfilment } from "@/lib/types";
+
+/** Sends an order email without ever stopping the order step if email fails. Logs the reason only. */
+async function notify(userId: string, message: { subject: string; text: string; html: string }) {
+  try {
+    const to = await db.select({ email: users.email }).from(users).where(eq(users.id, userId)).get();
+    if (to) await emailProvider().send({ to: to.email, ...message });
+  } catch (e) {
+    console.error(`[email] Could not send an order email: ${e instanceof EmailSendError ? e.message : "unexpected error"}`);
+  }
+}
 
 /** Current details of the products in a basket. Products from stores that aren't approved and active count as unavailable. */
 async function loadProducts(ids: string[]): Promise<Map<string, PricedProduct>> {
@@ -85,11 +99,132 @@ export async function placeOrders(
       await tx.insert(orderItems).values(o.lines.map((l) => ({ id: randomUUID(), orderId, productId: l.productId, name: l.name, qty: l.qty, priceCents: l.priceCents })));
     }
   });
+  for (const [i, o] of quote.orders.entries()) await notify(o.vendorId, newOrderEmail(orderIds[i], ACCEPT_WINDOW_MINUTES, siteUrl()));
   return { ok: true, checkoutId, orderIds };
+}
+
+/**
+ * Cancels new orders the shop didn't accept in time. Runs whenever orders are looked at (there is no
+ * background timer on the current hosting plan), so a late order is cancelled the moment anyone checks.
+ */
+export async function expireStaleOrders(now = new Date()) {
+  const cutoff = new Date(now.getTime() - ACCEPT_WINDOW_MINUTES * 60_000);
+  const expired = await db
+    .update(orders)
+    .set({ status: "cancelled", cancelledAt: now, cancelledBy: "system", cancelReason: "The shop didn't accept the order in time." })
+    .where(and(eq(orders.status, "placed"), lte(orders.placedAt, cutoff)))
+    .returning({ id: orders.id, customerId: orders.customerId });
+  for (const o of expired) if (o.customerId) await notify(o.customerId, orderUpdateEmail(o.id, "cancelled", siteUrl()));
+}
+
+/** Moves an order on only if it is still in the status we read, so two clicks can't both succeed. */
+async function moveOrder(o: Order, set: Partial<Order>) {
+  const res = await db
+    .update(orders)
+    .set(set)
+    .where(and(eq(orders.id, o.id), eq(orders.status, o.status)))
+    .returning({ id: orders.id });
+  return res.length > 0;
+}
+
+export type StepResult = { ok: true; notice: string } | { error: string };
+
+/** A shop's step on one of its own orders: accept, decline, mark ready, complete (with the hand-off code) or cancel. */
+export async function vendorOrderStep(
+  vendor: Pick<User, "id" | "role">,
+  orderId: string,
+  action: VendorAction,
+  extra: { reason?: string; code?: string } = {},
+  now = new Date(),
+): Promise<StepResult> {
+  if (vendor.role !== "vendor") return { error: "Only the shop can do this." };
+  await expireStaleOrders(now);
+  const o = await db.select().from(orders).where(and(eq(orders.id, orderId), eq(orders.vendorId, vendor.id))).get();
+  if (!o) return { error: "That order wasn't found." };
+  const to = vendorMove(o.status, action);
+  if (!to) return { error: o.status === "cancelled" ? "This order was already cancelled." : "That step isn't possible for this order any more." };
+
+  let set: Partial<Order> = { status: to };
+  if (action === "accept") set.acceptedAt = now;
+  if (action === "ready") set.readyAt = now;
+  if (action === "decline" || action === "cancel") {
+    const reason = VENDOR_REASONS.find((r) => r === extra.reason);
+    if (!reason) return { error: "Choose a reason so the shopper knows what happened." };
+    set = { ...set, cancelledAt: now, cancelledBy: "vendor", cancelReason: reason };
+  }
+  if (action === "complete") {
+    if (o.handoffAttempts >= MAX_HANDOFF_ATTEMPTS) return { error: "Too many wrong codes. Contact Afta 10 support to complete this order." };
+    if ((extra.code ?? "").trim() !== o.handoffCode) {
+      await db.update(orders).set({ handoffAttempts: sql`${orders.handoffAttempts} + 1` }).where(eq(orders.id, o.id));
+      const left = MAX_HANDOFF_ATTEMPTS - o.handoffAttempts - 1;
+      return { error: left > 0 ? `That code is wrong. Ask the shopper for the 4-digit code on their order page (${left} tries left).` : "Too many wrong codes. Contact Afta 10 support to complete this order." };
+    }
+    set.completedAt = now;
+  }
+  if (!(await moveOrder(o, set))) return { error: "This order changed just now. The page has been refreshed." };
+
+  if (o.customerId && (to === "accepted" || to === "ready" || to === "cancelled")) await notify(o.customerId, orderUpdateEmail(o.id, to, siteUrl()));
+  const notices: Record<VendorAction, string> = {
+    accept: "Order accepted. The shopper has been told.",
+    decline: "Order declined. The shopper has been told.",
+    ready: "Marked as ready. The shopper has been told.",
+    complete: "Code correct: order completed.",
+    cancel: "Order cancelled. The shopper has been told.",
+  };
+  return { ok: true, notice: notices[action] };
+}
+
+/** The shopper cancels their own order, only before the shop accepts it. */
+export async function shopperCancel(customer: Pick<User, "id">, orderId: string, now = new Date()): Promise<StepResult> {
+  await expireStaleOrders(now);
+  const o = await db.select().from(orders).where(and(eq(orders.id, orderId), eq(orders.customerId, customer.id))).get();
+  if (!o) return { error: "That order wasn't found." };
+  if (!shopperCanCancel(o.status)) return { error: "The shop has already accepted this order, so it can't be cancelled here." };
+  if (!(await moveOrder(o, { status: "cancelled", cancelledAt: now, cancelledBy: "customer", cancelReason: "You cancelled the order." }))) return { error: "This order changed just now." };
+  return { ok: true, notice: "Your order was cancelled. No money was taken." };
+}
+
+/**
+ * A shop's orders: everything still open, plus the latest finished ones. The shopper is shown by first name only;
+ * the delivery address only while the shop has accepted the order and is preparing or delivering it.
+ */
+export async function vendorOrders(vendorId: string, now = new Date()) {
+  await expireStaleOrders(now);
+  const rows = await db
+    .select({ order: orders, shopperName: users.legalName })
+    .from(orders)
+    .innerJoin(users, eq(users.id, orders.customerId))
+    .where(eq(orders.vendorId, vendorId))
+    .orderBy(desc(orders.placedAt))
+    .limit(200)
+    .all();
+  const open = rows.filter((r) => OPEN_STATUSES.includes(r.order.status));
+  const finished = rows.filter((r) => !OPEN_STATUSES.includes(r.order.status)).slice(0, 20);
+  const shown = [...open, ...finished];
+  const items = shown.length ? await db.select().from(orderItems).where(inArray(orderItems.orderId, shown.map((r) => r.order.id))).all() : [];
+  const view = ({ order: o, shopperName }: (typeof rows)[number]) => {
+    const showAddress = o.fulfilment === "delivery" && (o.status === "accepted" || o.status === "ready");
+    return {
+      id: o.id,
+      status: o.status,
+      placedAt: o.placedAt,
+      fulfilment: o.fulfilment,
+      subtotalCents: o.subtotalCents,
+      shopperFirstName: shopperName.split(" ")[0],
+      deliveryAddress: showAddress ? o.deliveryAddress : null,
+      deliveryNotes: showAddress ? o.deliveryNotes : null,
+      cancelReason: o.cancelReason,
+      cancelledBy: o.cancelledBy,
+      handoffLocked: o.handoffAttempts >= MAX_HANDOFF_ATTEMPTS,
+      items: items.filter((i) => i.orderId === o.id).map(({ name, qty, priceCents }) => ({ name, qty, priceCents })),
+    };
+  };
+  return { open: open.map(view), finished: finished.map(view) };
 }
 
 /** A shopper's own orders, newest first, with the shop name. */
 export async function customerOrders(customerId: string) {
+  await expireStaleOrders();
   return db
     .select({ order: orders, vendorName: vendorProfiles.businessName })
     .from(orders)
@@ -101,6 +236,7 @@ export async function customerOrders(customerId: string) {
 
 /** One order, only if it belongs to this shopper. */
 export async function customerOrder(customerId: string, orderId: string) {
+  await expireStaleOrders();
   const row = await db
     .select({ order: orders, vendorName: vendorProfiles.businessName, vendorArea: vendorProfiles.area })
     .from(orders)
