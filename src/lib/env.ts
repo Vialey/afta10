@@ -35,13 +35,19 @@ export const isDemoEnvironment = () => process.env.NODE_ENV !== "production" || 
  */
 export const isTemporaryDatabase = () => !!process.env.VERCEL && !configuredDatabase();
 
-/** True once a real email service is connected (EMAIL_PROVIDER set to something other than "console"). */
-export const emailServiceConnected = () => !!process.env.EMAIL_PROVIDER && process.env.EMAIL_PROVIDER !== "console";
+/**
+ * True once real email is switched on: EMAIL_PROVIDER=resend and RESEND_API_KEY are both set (Vercel, Production).
+ * Preview links never send real email, whatever is set (see emailProvider()).
+ */
+export const realEmailEnabled = () => process.env.EMAIL_PROVIDER?.trim() === "resend" && !!process.env.RESEND_API_KEY?.trim();
+
+/** True when this site really emails codes: real email is on and this is not a preview link. */
+export const emailServiceConnected = () => realEmailEnabled() && !isVercelPreview();
 
 /**
  * Show sign-up codes on screen? Yes in development and previews, and on the live site until a real
  * email service is connected (otherwise nobody could finish signing up). Turns off by itself once
- * EMAIL_PROVIDER is set.
+ * EMAIL_PROVIDER=resend and RESEND_API_KEY are set.
  */
 export const showEmailCodesOnScreen = () => isDemoEnvironment() || !emailServiceConnected();
 

@@ -50,8 +50,8 @@ export async function signupVendor(_: FormState, f: FormData): Promise<FormState
     area: input.area.trim(),
   });
   await startSession(user.id);
-  await sendEmailCode(user);
-  redirect("/vendor-account/verify");
+  const sent = await sendEmailCode(user);
+  redirect("error" in sent ? "/vendor-account/verify?unsent=1" : "/vendor-account/verify");
 }
 
 export async function loginVendor(_: FormState, f: FormData): Promise<FormState> {
@@ -72,8 +72,9 @@ export async function verifyEmail(_: FormState, f: FormData): Promise<FormState>
 export async function resendCode(): Promise<FormState> {
   const user = await currentUser();
   if (!user) redirect("/vendor-account/login");
-  const devCode = await sendEmailCode(user);
-  return { notice: `We sent a new code to ${user.email}.`, devCode: devCode ?? undefined };
+  const sent = await sendEmailCode(user);
+  if ("error" in sent) return { error: sent.error };
+  return { notice: `We sent a new code to ${user.email}.`, devCode: sent.code ?? undefined };
 }
 
 export async function logout() {

@@ -126,6 +126,11 @@ export const emailCodes = sqliteTable("email_codes", {
   codeHash: text("code_hash").notNull(),
   expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
   attempts: integer("attempts").notNull().default(0),
+  // Limits on "send me a new code" (only while real email is switched on): when the last code was sent,
+  // and how many were sent in the current one-hour window. Carried over when a new code replaces this row.
+  sentAt: integer("sent_at", { mode: "timestamp_ms" }),
+  windowStartedAt: integer("window_started_at", { mode: "timestamp_ms" }),
+  sendsInWindow: integer("sends_in_window").notNull().default(0),
 });
 
 /** Every staff action on an account is recorded here and cannot be edited from the app. */
