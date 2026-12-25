@@ -20,6 +20,9 @@ Update this file whenever something is confirmed or changes.
   (approved Dec 25, 2026). Gmail app passwords were rejected: personal address, daily caps, ties the business to a personal account.
 - Passwords: the master account can change its own password and use "Forgot password?" by email code like everyone else;
   everything else about it stays locked (approved Dec 25, 2026). Keep the master Gmail protected with 2-step verification.
+- Shoppers (Dec 25, 2026): orders go into the database with **pretend payments** until a payment provider is chosen and the ID
+  check is built (card only stays the plan; cash was not chosen). Shopper sign-in by email first, Google sign-in later. Vendor ID
+  check (task 6) on hold. One email address per account across roles.
 - Hosting: **Vercel** (Hobby, free) for now; move to Pro (about US$20/month) before taking real orders.
 - Accounts: one **master** account (created from the command line only) controls everything; **staff** accounts get only the
   permissions the master ticks (block, remove, manage operations); **vendors** sign up with a unique email, legal name as on

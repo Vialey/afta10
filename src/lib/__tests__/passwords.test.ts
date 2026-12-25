@@ -29,7 +29,7 @@ beforeEach(() => {
 });
 
 let n = 0;
-async function account(role: "vendor" | "admin" | "master" = "vendor", extra: { temporaryPassword?: boolean } = {}) {
+async function account(role: "vendor" | "admin" | "master" | "customer" = "vendor", extra: { temporaryPassword?: boolean } = {}) {
   const { db, accounts } = mod;
   const user = await accounts.createUser({ email: `person${++n}@example.com`, password: "old-password-1", legalName: "Kesha Williams", dateOfBirth: null, role, verified: true, ...extra });
   await db.db.insert(db.sessions).values({ tokenHash: `t-${n}`, userId: user.id, expiresAt: new Date(Date.now() + 86_400_000) });
@@ -96,6 +96,13 @@ describe("forgot password", () => {
     const { devCode } = await mod.pw.requestPasswordReset(user.email, ["vendor"]);
     expect(await mod.pw.resetPassword(user.email, ["vendor"], devCode!, "short")).toHaveProperty("error");
     expect(await mod.pw.resetPassword(user.email, ["vendor"], devCode!, "new-password-2")).toHaveProperty("ok", true);
+  });
+  it("keeps shopper and vendor reset forms apart", async () => {
+    const shopper = await account("customer");
+    expect((await mod.pw.requestPasswordReset(shopper.email, ["vendor"])).devCode).toBeUndefined();
+    const { devCode } = await mod.pw.requestPasswordReset(shopper.email, ["customer"]);
+    expect(await mod.pw.resetPassword(shopper.email, ["vendor"], devCode!, "new-password-2")).toHaveProperty("error");
+    expect(await mod.pw.resetPassword(shopper.email, ["customer"], devCode!, "new-password-2")).toHaveProperty("ok", true);
   });
   it("works for the master account too", async () => {
     const master = await account("master");

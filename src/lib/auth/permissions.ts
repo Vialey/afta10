@@ -3,11 +3,11 @@
 // - There is exactly one MASTER account. It controls every account and cannot be blocked,
 //   removed or changed by anyone else.
 // - ADMIN accounts are staff created by the master. Each admin only has the permissions the
-//   master ticks for them. Admins can act on vendors, never on other admins or the master.
+//   master ticks for them. Admins can act on vendors and customers, never on other admins or the master.
 // - Only the master creates admins, changes admin permissions, or blocks/removes admins.
 import type { AdminPermissions } from "@/db/schema";
 
-export type Role = "master" | "admin" | "vendor";
+export type Role = "master" | "admin" | "vendor" | "customer";
 export type StaffAction = "block" | "unblock" | "remove" | "restore" | "approveVendor" | "rejectVendor";
 
 export interface Actor {
@@ -36,7 +36,7 @@ const NEEDS: Record<StaffAction, keyof AdminPermissions> = {
 /** Returns null when allowed, otherwise the reason it is not. */
 export function whyNot(actor: Actor, action: StaffAction, target: Target): string | null {
   if (actor.status !== "active") return "Your account is not active.";
-  if (actor.role === "vendor") return "Vendors cannot manage accounts.";
+  if (actor.role === "vendor" || actor.role === "customer") return "Only Afta 10 staff can manage accounts.";
   if (target.role === "master") return "The master account cannot be changed by anyone.";
   if (actor.id === target.id) return "You cannot do this to your own account.";
   if ((action === "approveVendor" || action === "rejectVendor") && target.role !== "vendor") return "Only vendors are approved or rejected.";
