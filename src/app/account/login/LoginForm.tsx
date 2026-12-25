@@ -5,7 +5,7 @@ import { useActionState } from "react";
 import { AuthCard, Field, FormMessage, SubmitButton, type FormState } from "@/components/forms";
 import { loginCustomer } from "../actions";
 
-export function LoginForm({ resetDone }: { resetDone: boolean }) {
+export function LoginForm({ resetDone, next }: { resetDone: boolean; next: string }) {
   const [state, action] = useActionState<FormState, FormData>(loginCustomer, undefined);
   return (
     <AuthCard badge="Shopper account" title="Sign in to Afta 10">
@@ -15,7 +15,9 @@ export function LoginForm({ resetDone }: { resetDone: boolean }) {
         </p>
       )}
       <FormMessage state={state} />
+      {next === "/checkout" && !state && <p className="mb-4 text-mute">Sign in to place your order. Your cart is saved.</p>}
       <form action={action}>
+        <input type="hidden" name="next" value={next} />
         <Field label="Email address" name="email" type="email" autoComplete="email" required />
         <Field label="Password" name="password" type="password" autoComplete="current-password" required />
         <SubmitButton className="w-full">Sign in</SubmitButton>

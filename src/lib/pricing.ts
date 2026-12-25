@@ -1,0 +1,84 @@
+// Prices a basket of real vendor products. Pure: the server loads products from the database and
+// passes them in, so the same rules are used for the cart preview and when the order is placed.
+// Fee amounts are PLACEHOLDERS until the founder confirms pricing (see docs/DECISIONS.md).
+import { AFTER_MIDNIGHT_CENTS, BASE_DELIVERY_CENTS, SERVICE_FEE_RATE } from "./fees";
+import { localParts } from "./hours";
+import type { Fulfilment } from "./types";
+
+export const MAX_QTY = 20;
+export const MAX_LINES = 30;
+export const MAX_VENDORS = 5;
+
+export interface BasketLine {
+  productId: string;
+  qty: number;
+}
+
+/** What the server knows about a product right now. `available` is false if it is archived, out of stock or the store isn't live. */
+export interface PricedProduct {
+  id: string;
+  name: string;
+  priceCents: number;
+  vendorId: string;
+  vendorName: string;
+  available: boolean;
+}
+
+export interface VendorQuote {
+  vendorId: string;
+  vendorName: string;
+  lines: { productId: string; name: string; qty: number; priceCents: number }[];
+  subtotalCents: number;
+  deliveryFeeCents: number;
+  serviceFeeCents: number;
+  totalCents: number;
+}
+
+export interface Quote {
+  orders: VendorQuote[];
+  /** Basket lines that can't be ordered right now (removed from the totals). */
+  unavailable: { productId: string; name: string | null }[];
+  totalCents: number;
+  /** A problem that stops checkout, e.g. too many shops in one order. */
+  problem: string | null;
+}
+
+/** Joins repeated products, drops nonsense, caps quantities. */
+export function cleanBasket(lines: unknown): BasketLine[] {
+  if (!Array.isArray(lines)) return [];
+  const merged = new Map<string, number>();
+  for (const l of lines) {
+    if (!l || typeof l !== "object") continue;
+    const { productId, qty } = l as Record<string, unknown>;
+    if (typeof productId !== "string" || !/^[\w-]{1,64}$/.test(productId)) continue;
+    const n = typeof qty === "number" && Number.isInteger(qty) ? qty : 0;
+    if (n < 1) continue;
+    merged.set(productId, Math.min(MAX_QTY, (merged.get(productId) ?? 0) + n));
+  }
+  return [...merged.entries()].slice(0, MAX_LINES).map(([productId, qty]) => ({ productId, qty }));
+}
+
+/** One order per vendor: items, delivery fee (delivery only, extra after midnight), 5% service fee. */
+export function priceBasket(lines: BasketLine[], products: Map<string, PricedProduct>, fulfilment: Fulfilment, at: Date): Quote {
+  const byVendor = new Map<string, VendorQuote>();
+  const unavailable: Quote["unavailable"] = [];
+  for (const line of lines) {
+    const p = products.get(line.productId);
+    if (!p || !p.available) {
+      unavailable.push({ productId: line.productId, name: p?.name ?? null });
+      continue;
+    }
+    const q = byVendor.get(p.vendorId) ?? { vendorId: p.vendorId, vendorName: p.vendorName, lines: [], subtotalCents: 0, deliveryFeeCents: 0, serviceFeeCents: 0, totalCents: 0 };
+    q.lines.push({ productId: p.id, name: p.name, qty: line.qty, priceCents: p.priceCents });
+    q.subtotalCents += p.priceCents * line.qty;
+    byVendor.set(p.vendorId, q);
+  }
+  const afterMidnight = localParts(at).minutes < 6 * 60;
+  const orders = [...byVendor.values()].map((q) => {
+    const deliveryFeeCents = fulfilment === "delivery" ? BASE_DELIVERY_CENTS + (afterMidnight ? AFTER_MIDNIGHT_CENTS : 0) : 0;
+    const serviceFeeCents = Math.round(q.subtotalCents * SERVICE_FEE_RATE);
+    return { ...q, deliveryFeeCents, serviceFeeCents, totalCents: q.subtotalCents + deliveryFeeCents + serviceFeeCents };
+  });
+  const problem = orders.length > MAX_VENDORS ? `You can order from up to ${MAX_VENDORS} shops at once. Remove items from some shops first.` : null;
+  return { orders, unavailable, totalCents: orders.reduce((s, o) => s + o.totalCents, 0), problem };
+}

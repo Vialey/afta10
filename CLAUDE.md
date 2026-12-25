@@ -16,7 +16,7 @@ tasks in order.
 
 Two layers live side by side:
 
-**Real, server-side (database):** accounts, vendors and shopper accounts. The live site uses the permanent Turso database since Dec 25, 2026.
+**Real, server-side (database):** accounts, vendors, shopper accounts, cart pricing, checkout and orders. The live site uses the permanent Turso database since Dec 25, 2026.
 - Database: SQLite through libsql + Drizzle ORM (`src/db/schema.ts`, migrations in `drizzle/`, local file `data/afta10.db`).
   Chosen over Prisma because it needs no engine download or Docker; it can move to hosted libsql/Turso, or be ported to PostgreSQL.
 - Accounts (`src/lib/auth/`): one `users` table with roles **master**, **admin** (staff), **vendor**, **customer** (shopper).
@@ -36,7 +36,13 @@ Two layers live side by side:
 - **Shopper account** (`/account/...`): sign-up (name, email, password, email code), sign-in, forgot/change password, details
   with optional phone (`normalisePhone`, not SMS-verified yet) and saved delivery addresses (`customer_profiles`, `addresses`;
   private to the shopper and staff). Loaded with `requireCustomer` / `loadCustomer` (`src/lib/customer.ts`). The header asks
-  `/api/me` who is signed in so pages stay static. Cart, checkout and orders are still the browser demo (task 5 stages 2–3).
+  `/api/me` who is signed in so pages stay static.
+- **Cart, checkout and orders** (task 5 stage 2): the browser cart holds only product ids and amounts (`state.basket`);
+  `/api/basket` and checkout price it on the server (`src/lib/pricing.ts` pure rules, `src/lib/orders.ts` database). One order
+  per shop, delivery fee (placeholder EC$5, +EC$3 after midnight, no distance yet) or pickup, 5% service fee. `placeOrders`
+  refuses unavailable items and any total the shopper didn't see. Payment is **pretend** (`orders.payment = "pretend"`, no
+  card, no money). Each order gets a 4-digit hand-off code. Shopper pages `/orders` and `/orders/[id]` (own orders only).
+  Sample shops (`src/lib/data.ts`) are examples only and can't be ordered from. Vendor side (accept, ready, complete) is stage 3.
 - Public vendor store: `/store/[id]` (only approved + active). Home page shows a shelf of approved vendors' products.
 - **Master and staff** (`/admin/...`): accounts list with approve / reject / block / unblock / remove / restore, staff
   management (master only), activity log (`audit_log`). Rules in `src/lib/auth/permissions.ts` (tested).
@@ -57,10 +63,9 @@ Two layers live side by side:
 - `/media/[name]` only serves a picture publicly once its vendor is approved and active; otherwise only to the owner and staff.
 - `src/db/client.ts` opens the connection lazily (builds need no database); app code imports `@/db` (server-only).
 
-**Still browser-only demo (localStorage, `src/store/AppStore.tsx`):** the customer shop built on sample data in `src/lib/data.ts`:
-cart, checkout steps (mock payment/KYC/SMS providers), orders, chat filter, demo clock. `/vendor-dashboard` is the "demo order desk"
-for those demo orders; `/admin/demo` shows their flagged chats and failed searches. Next big step: customers and orders in the
-database, and ordering from real vendor products.
+**Still browser-only demo (localStorage, `src/store/AppStore.tsx`):** the sample shops and shelves built on `src/lib/data.ts`
+(shown as examples), chat filter, demo clock. `/vendor-dashboard` ("demo order desk") and `/admin/demo` belong to the old demo
+checkout, which is gone; they are replaced in task 5 stage 3.
 
 ## Reference material
 
@@ -82,7 +87,7 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 - Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS 4. Customer site, vendor dashboard and admin live in one app.
 - Drizzle ORM + libsql (SQLite locally). Own session-based auth (no Auth.js yet); Google sign-in for customers still to add.
 - Planned: Meilisearch behind a `SearchService` interface; SMS phone verification; real email, payment and ID-check providers.
-- Tests: Vitest (`npm test`) for logic in `src/lib` (76 tests). Add Playwright for the main flows.
+- Tests: Vitest (`npm test`) for logic in `src/lib` (85 tests). Add Playwright for the main flows.
 
 ## Non-negotiable rules
 

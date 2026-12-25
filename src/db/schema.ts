@@ -120,14 +120,29 @@ export const orders = sqliteTable(
     vendorId: text("vendor_id")
       .notNull()
       .references(() => users.id),
+    /** The shopper. Null for generated sample orders. Vendors only ever see the shopper's first name. */
+    customerId: text("customer_id").references(() => users.id),
+    /** Orders placed together (one per vendor) share this id. */
+    checkoutId: text("checkout_id"),
     placedAt: integer("placed_at", { mode: "timestamp_ms" }).notNull(),
-    status: text("status", { enum: ["completed", "cancelled", "refunded"] }).notNull(),
+    // placed → accepted → ready → completed (or cancelled / refunded). The vendor steps come in task 5 stage 3.
+    status: text("status", { enum: ["placed", "accepted", "ready", "completed", "cancelled", "refunded"] }).notNull(),
     fulfilment: text("fulfilment", { enum: ["delivery", "pickup"] }).notNull(),
     subtotalCents: integer("subtotal_cents").notNull(),
+    deliveryFeeCents: integer("delivery_fee_cents").notNull().default(0),
+    serviceFeeCents: integer("service_fee_cents").notNull().default(0),
+    totalCents: integer("total_cents").notNull().default(0),
+    /** Copy of the delivery address at the time of the order (later edits to saved addresses don't change it). */
+    deliveryAddress: text("delivery_address"),
+    deliveryNotes: text("delivery_notes"),
+    /** 4-digit code the shopper gives at hand-off, so the vendor knows it's the right person. */
+    handoffCode: text("handoff_code"),
+    /** "pretend" while no payment provider is chosen: no money moves. */
+    payment: text("payment", { enum: ["pretend", "card"] }),
     /** true for generated sample orders, so they can be cleared before launch. */
     isSample: integer("is_sample", { mode: "boolean" }).notNull().default(false),
   },
-  (t) => [index("orders_vendor_time_idx").on(t.vendorId, t.placedAt)],
+  (t) => [index("orders_vendor_time_idx").on(t.vendorId, t.placedAt), index("orders_customer_idx").on(t.customerId)],
 );
 
 export const orderItems = sqliteTable("order_items", {
@@ -181,3 +196,4 @@ export const auditLog = sqliteTable("audit_log", {
 export type User = typeof users.$inferSelect;
 export type VendorProfile = typeof vendorProfiles.$inferSelect;
 export type Product = typeof products.$inferSelect;
+export type Order = typeof orders.$inferSelect;

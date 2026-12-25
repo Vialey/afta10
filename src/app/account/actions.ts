@@ -44,7 +44,10 @@ export async function loginCustomer(_: FormState, f: FormData): Promise<FormStat
   const result = await signIn(str(f, "email"), str(f, "password"), ["customer"]);
   if (!result.ok) return { error: result.message };
   await startSession(result.user.id);
-  redirect(result.user.emailVerifiedAt ? "/account" : "/account/verify");
+  // Only our own pages: a path starting with one "/" (never "//", which could lead to another website).
+  const next = str(f, "next");
+  const safeNext = /^\/(?![/\\])/.test(next) ? next : "/account";
+  redirect(result.user.emailVerifiedAt ? safeNext : "/account/verify");
 }
 
 export async function verifyCustomerEmail(_: FormState, f: FormData): Promise<FormState> {

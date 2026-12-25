@@ -11,6 +11,9 @@ import type { SavedCard } from "@/lib/providers";
 import type { ChatMessage, Fulfilment, Order, OrderStatus } from "@/lib/types";
 
 interface State {
+  /** Real vendor products in the cart: ids and amounts only. Prices always come from the server. */
+  basket: { productId: string; qty: number }[];
+  /** Old sample-shop cart (sample shops can't be ordered from any more). Kept so old saved data still loads. */
   cart: CartLine[];
   fulfilment: Fulfilment;
   openOnly: boolean;
@@ -26,6 +29,7 @@ interface State {
 }
 
 const INITIAL: State = {
+  basket: [],
   cart: [],
   fulfilment: "delivery",
   openOnly: true,
@@ -82,6 +86,24 @@ function useStoreValue() {
     [patch],
   );
 
+  /** Add (or with a negative amount, remove) a real product. Amounts are capped at 20; the server checks again. */
+  const addToBasket = useCallback(
+    (productId: string, qty = 1) =>
+      patch((s) => {
+        const line = s.basket.find((l) => l.productId === productId);
+        const basket = line
+          ? s.basket.map((l) => (l.productId === productId ? { ...l, qty: Math.min(20, l.qty + qty) } : l)).filter((l) => l.qty > 0)
+          : qty > 0
+            ? [...s.basket, { productId, qty: Math.min(20, qty) }]
+            : s.basket;
+        return { basket };
+      }),
+    [patch],
+  );
+
+  const removeFromBasket = useCallback((productId: string) => patch((s) => ({ basket: s.basket.filter((l) => l.productId !== productId) })), [patch]);
+  const clearBasket = useCallback(() => patch({ basket: [] }), [patch]);
+
   const setOrderStatus = useCallback(
     (id: string, status: OrderStatus) =>
       patch((s) => ({
@@ -125,7 +147,7 @@ function useStoreValue() {
 
   const reset = useCallback(() => setState(INITIAL), []);
 
-  return { state, ready, patch, addToCart, setOrderStatus, sendChat, logSearch, reset };
+  return { state, ready, patch, addToCart, addToBasket, removeFromBasket, clearBasket, setOrderStatus, sendChat, logSearch, reset };
 }
 
 type Store = ReturnType<typeof useStoreValue>;

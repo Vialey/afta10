@@ -3,7 +3,8 @@
 
 export interface StatOrder {
   placedAt: Date;
-  status: "completed" | "cancelled" | "refunded";
+  /** Only "completed" orders count as sales; open orders (placed, accepted, ready) are ignored. */
+  status: "placed" | "accepted" | "ready" | "completed" | "cancelled" | "refunded";
   subtotalCents: number;
   items: { name: string; qty: number; priceCents: number }[];
 }

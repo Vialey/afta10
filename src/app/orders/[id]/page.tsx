@@ -1,68 +1,87 @@
-"use client";
-
 import Link from "next/link";
-import { use } from "react";
-import { OrderChat } from "@/components/OrderChat";
-import { getItem, getVendor } from "@/lib/data";
+import { notFound } from "next/navigation";
+import { requireCustomer } from "@/lib/customer";
 import { formatEC } from "@/lib/money";
-import { useStore } from "@/store/AppStore";
+import { customerOrder } from "@/lib/orders";
+import { SHOPPER_STATUS, shortOrderNo, TONE_CLASS } from "@/lib/orderStatus";
 
-const FLOW = ["placed", "accepted", "preparing", "ready", "completed"] as const;
+export const metadata = { title: "Order" };
 
-export default function OrderPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
-  const { state, ready } = useStore();
-  const order = state.orders.find((o) => o.id === id);
-
-  if (!ready) return null;
-  if (!order)
-    return (
-      <p className="mx-auto max-w-lg rounded-xl border border-line bg-white p-8 text-center">
-        Order not found. <Link href="/orders" className="font-semibold underline">See your orders</Link>
-      </p>
-    );
-
-  const vendor = getVendor(order.vendorId)!;
-  const labels = ["Placed", "Accepted by vendor", "Preparing", order.fulfilment === "delivery" ? "Out for delivery" : "Ready for pickup", "Done"];
-  const current = FLOW.indexOf(order.status as (typeof FLOW)[number]);
+export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
+  const user = await requireCustomer();
+  const { id } = await params;
+  const found = await customerOrder(user.id, id);
+  if (!found) notFound();
+  const { order: o, vendorName, vendorArea, items } = found;
+  const s = SHOPPER_STATUS[o.status];
+  const open = o.status === "placed" || o.status === "accepted" || o.status === "ready";
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-2">
-      <section className="rounded-2xl border border-line bg-white p-6">
-        <h1 className="text-2xl font-extrabold">Order #{order.id}</h1>
-        <p className="mt-1 text-mute">
-          {vendor.name} · {order.fulfilment === "delivery" ? "Delivery" : "Pickup"} · {formatEC(order.totalCents)}
+    <div className="mx-auto max-w-2xl">
+      <Link href="/orders" className="mb-3 inline-flex min-h-11 items-center text-sm font-semibold underline">← All orders</Link>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-extrabold">Order #{shortOrderNo(o.id)}</h1>
+          <p className="text-mute">
+            {vendorName} · {vendorArea} · {o.placedAt.toLocaleString("en-US", { timeZone: "America/St_Vincent", dateStyle: "medium", timeStyle: "short" })}
+          </p>
+        </div>
+        <span className={`rounded-full px-3 py-1 font-semibold ${TONE_CLASS[s.tone]}`}>{s.label}</span>
+      </div>
+
+      {open && o.handoffCode && (
+        <section className="mb-4 rounded-xl bg-night p-5 text-cream">
+          <h2 className="text-lg font-bold">Hand-off code</h2>
+          <p className="my-1 font-mono text-4xl font-extrabold tracking-[0.3em] text-sun">{o.handoffCode}</p>
+          <p className="text-sm text-cream/80">
+            Give this code to the shop {o.fulfilment === "delivery" ? "or driver when your order arrives" : "when you collect"}, and only then. It shows them it&apos;s really you.
+          </p>
+        </section>
+      )}
+
+      {o.status === "placed" && (
+        <p className="mb-4 rounded-xl border border-line bg-white p-4">
+          The shop has your order and needs to accept it. Shops will be able to accept, prepare and complete orders in the next update; until then this is a test order.
         </p>
-        <p className="mt-4 rounded-xl bg-cream p-4">
-          Hand-off code <b className="ml-1 text-2xl tracking-[0.2em]">{order.handoffCode}</b>
-          <span className="block text-sm text-mute">Give this to the {order.fulfilment === "delivery" ? "rider" : "vendor"} when you collect.</span>
-        </p>
-        <ol className="mt-5 flex flex-col">
-          {labels.map((l, i) => (
-            <li key={l} className={`flex items-center gap-3 py-2 ${i <= current ? "font-semibold" : "text-mute"}`}>
-              <span className={`h-5 w-5 rounded-full border-2 ${i <= current ? "border-sun bg-sun" : "border-line"}`} aria-hidden="true" />
-              {l}
-            </li>
-          ))}
-        </ol>
-        <ul className="mt-4 border-t border-line pt-3 text-sm">
-          {order.lines.map((l) => (
-            <li key={l.itemId} className="flex justify-between py-1">
-              <span>
-                {l.qty} × {getItem(l.itemId)?.name}
-              </span>
-              <span>{formatEC(l.priceCents * l.qty)}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-4 text-sm text-mute">
-          In this build, move the order along from the <Link href="/vendor-dashboard" className="font-semibold underline">vendor dashboard</Link>.
-        </p>
+      )}
+
+      <section className="mb-4 rounded-xl border border-line bg-white p-5">
+        <h2 className="mb-2 text-lg font-bold">Items</h2>
+        {items.map((it) => (
+          <div key={it.id} className="flex justify-between border-t border-line py-2">
+            <span>{it.qty} × {it.name}</span>
+            <span>{formatEC(it.qty * it.priceCents)}</span>
+          </div>
+        ))}
+        {(
+          [
+            ["Items", o.subtotalCents],
+            [o.fulfilment === "delivery" ? "Delivery" : "Pickup", o.deliveryFeeCents],
+            ["Service fee", o.serviceFeeCents],
+          ] as const
+        ).map(([label, cents]) => (
+          <div key={label} className="flex justify-between border-t border-line py-2 text-mute">
+            <span>{label}</span>
+            <span>{formatEC(cents)}</span>
+          </div>
+        ))}
+        <div className="flex justify-between border-t border-line pt-3 text-lg font-bold">
+          <span>Total</span>
+          <span>{formatEC(o.totalCents)}</span>
+        </div>
+        {o.payment === "pretend" && <p className="mt-2 text-sm text-mute">Pretend payment: no money was taken.</p>}
       </section>
-      <section>
-        <h2 className="mb-3 text-xl font-bold">Chat with {vendor.name}</h2>
-        <OrderChat order={order} as="customer" />
-        <p className="mt-2 text-sm text-mute">Try typing a phone number or “WhatsApp me” to see the filter.</p>
+
+      <section className="rounded-xl border border-line bg-white p-5">
+        <h2 className="mb-2 text-lg font-bold">{o.fulfilment === "delivery" ? "Delivery to" : "Pickup"}</h2>
+        {o.fulfilment === "delivery" ? (
+          <p>
+            {o.deliveryAddress}
+            {o.deliveryNotes && <span className="block text-sm text-mute">{o.deliveryNotes}</span>}
+          </p>
+        ) : (
+          <p>From {vendorName} in {vendorArea}. The exact pickup spot is shared once the shop accepts.</p>
+        )}
       </section>
     </div>
   );

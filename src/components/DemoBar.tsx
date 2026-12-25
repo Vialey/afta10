@@ -29,7 +29,7 @@ export function DemoBar() {
             ))}
           </select>
         </label>
-        <span className="text-mute">Test site: sample shops, pretend payments. Please don&apos;t enter real personal details.</span>
+        <span className="text-mute">Testing: example shops can&apos;t be ordered from, and payments are pretend (no money is taken).</span>
         <button onClick={reset} className="ml-auto font-semibold text-night underline-offset-2 hover:underline">
           Reset demo
         </button>
