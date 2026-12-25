@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { configuredDatabase, isTemporaryDatabase, showEmailCodesOnScreen } from "../env";
 
 afterEach(() => vi.unstubAllEnvs());
-const clear = () => ["DATABASE_URL", "DATABASE_AUTH_TOKEN", "TURSO_DATABASE_URL", "TURSO_AUTH_TOKEN", "VERCEL", "VERCEL_ENV", "EMAIL_PROVIDER", "PREVIEW_HAS_OWN_DATABASE"].forEach((k) => vi.stubEnv(k, ""));
+const clear = () => ["DATABASE_URL", "DATABASE_AUTH_TOKEN", "TURSO_DATABASE_URL", "TURSO_AUTH_TOKEN", "VERCEL", "VERCEL_ENV", "EMAIL_PROVIDER", "RESEND_API_KEY", "PREVIEW_HAS_OWN_DATABASE"].forEach((k) => vi.stubEnv(k, ""));
 
 describe("permanent database settings", () => {
   it("uses nothing when no address is set (local file or temporary file)", () => {
@@ -66,6 +66,8 @@ describe("sign-up codes on screen", () => {
     vi.stubEnv("TURSO_DATABASE_URL", "libsql://afta10-live.turso.io");
     expect(showEmailCodesOnScreen()).toBe(true);
     vi.stubEnv("EMAIL_PROVIDER", "resend");
+    expect(showEmailCodesOnScreen()).toBe(true); // still on screen: no key yet, so nothing could be emailed
+    vi.stubEnv("RESEND_API_KEY", "re_dummy");
     expect(showEmailCodesOnScreen()).toBe(false);
   });
 });

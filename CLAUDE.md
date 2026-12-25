@@ -21,7 +21,10 @@ Two layers live side by side:
   Chosen over Prisma because it needs no engine download or Docker; it can move to hosted libsql/Turso, or be ported to PostgreSQL.
 - Accounts (`src/lib/auth/`): one `users` table with roles **master**, **admin** (staff), **vendor**. scrypt password hashing,
   httpOnly session cookies (only a hash stored), 5 failed logins → 15 min lockout, 6-digit email verification codes.
-- Email goes through `src/lib/providers/email.ts` (console mock; no provider chosen yet).
+- Email goes through `src/lib/providers/email.ts`: Resend on the live site once `EMAIL_PROVIDER=resend` and `RESEND_API_KEY` are set
+  (`realEmailEnabled()`), a console stand-in everywhere else (previews never email real people; on Vercel it logs only a masked
+  address). Email text in `src/lib/emails.ts`. "Send a new code" is limited to 1 a minute and 5 an hour while real email is on
+  (`src/lib/auth/codeLimits.ts`, columns on `email_codes`).
 - **Vendor account** (`/vendor-account/...`): sign-up with unique email, legal name as on ID/passport, date of birth (18+),
   business street address (private) and area (public); products with photo upload and background colour from
   `src/lib/palette.ts`; store colour and logo; sales dashboard with date-range picker, presets, daily and by-hour charts,
@@ -39,7 +42,7 @@ Two layers live side by side:
 - **Permanent database** (`TURSO_DATABASE_URL`/`TURSO_AUTH_TOKEN` or `DATABASE_URL`/`DATABASE_AUTH_TOKEN`, read through
   `configuredDatabase()` in `src/lib/env.ts`; previews ignore it unless `PREVIEW_HAS_OWN_DATABASE=true`, so they never touch the live database): migrations run before every Vercel build (`vercel.json` → `npm run vercel-build`);
   `src/instrumentation.ts` only adds missing accounts (master and sample vendor from Vercel env vars on production, demo accounts
-  on previews). Sign-up codes show on screen until `EMAIL_PROVIDER` is set (`showEmailCodesOnScreen`).
+  on previews). Sign-up codes show on screen until real email is on (`showEmailCodesOnScreen`).
 - **Live site test mode** (production, no permanent database): same temporary database, but only the master from `MASTER_EMAIL`/
   `MASTER_NAME`/`MASTER_PASSWORD` and the sample vendor with `DEMO_VENDOR_PASSWORD` (Vercel env vars). `seedDemo` refuses public demo
   passwords on production. A "Test site" notice is shown; email codes appear on screen (`isTemporaryDatabase`).
@@ -71,7 +74,7 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 - Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS 4. Customer site, vendor dashboard and admin live in one app.
 - Drizzle ORM + libsql (SQLite locally). Own session-based auth (no Auth.js yet); Google sign-in for customers still to add.
 - Planned: Meilisearch behind a `SearchService` interface; SMS phone verification; real email, payment and ID-check providers.
-- Tests: Vitest (`npm test`) for logic in `src/lib` (46 tests). Add Playwright for the main flows.
+- Tests: Vitest (`npm test`) for logic in `src/lib` (56 tests). Add Playwright for the main flows.
 
 ## Non-negotiable rules
 
@@ -88,6 +91,7 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 6. **Time zone is America/St_Vincent (UTC−4, no daylight saving).** Hours can run past midnight; use `isOpenAt`.
 7. **Role checks on the server for every action** (customer, vendor, rider, admin). Never trust the client.
    Never log full database errors (they contain query values such as emails and password hashes); see `safeReason` in `src/instrumentation.ts`.
+   Never log email addresses, codes or email subjects (`maskEmail`).
    Staff actions go through `whyNot()` in `src/lib/auth/permissions.ts` and are written to `audit_log`.
    Load signed-in users with `requireUser` / `loadVendor`; never export helpers that return user rows from a `"use server"` file.
 8. Secrets in `.env` or Vercel environment variables, never committed or printed. Keep `.env.example` up to date.

@@ -245,6 +245,25 @@ How the code uses it (`src/lib/storage.ts`):
 - Hobby plan: free within Vercel's monthly Blob allowance (Vercel shows it when you create the store). Hobby is never
   charged extra; if the allowance runs out, Blob pauses until the next month.
 
+## Real email for sign-up codes (Resend)
+
+Until this is set up, sign-up codes are shown on screen. Email services only send to the public from a domain you own,
+so this needs a domain (afta10.com, bought through Vercel) and a free Resend account (100 emails a day, 3,000 a month).
+
+1. Vercel → **Domains** → buy `afta10.com`.
+2. Create a free account at resend.com → **Domains** → **Add domain** → `afta10.com`. Resend lists DNS records
+   (TXT and MX). Add them in Vercel → **Domains** → `afta10.com` → **DNS Records**, then press **Verify** in Resend.
+3. Resend → **API Keys** → **Create API key** (permission: Sending access, domain: afta10.com).
+4. Vercel → afta10 → **Settings** → **Environment Variables**, **Production** only:
+   - `RESEND_API_KEY` = the key, marked **Sensitive**. Paste it only here.
+   - `EMAIL_PROVIDER` = `resend`
+   - optional `EMAIL_FROM` (default `Afta 10 <codes@afta10.com>`)
+5. Redeploy. Codes now arrive by email and no longer show on screen.
+
+How the code uses it: `src/lib/providers/email.ts` picks Resend only when both settings are there and the site is not a
+preview link (previews keep codes on screen and never email anyone). "Send a new code" is limited to one a minute and five
+an hour per account. If an email fails, the page says so and the person can try again; the log records only the reason.
+
 ## Live site in test mode (no hosted database yet)
 
 The live site can run the accounts in **test mode**: a temporary database on Vercel's server that resets whenever

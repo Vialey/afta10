@@ -108,7 +108,9 @@ Ask the founder before adding any paid service.
 2. **Cloud photo storage. DONE (Dec 25, 2026)** in pull request #7: private Vercel Blob store behind `src/lib/storage.ts`
    (same byte check, 5 MB limit, random names and approval rule), replaced photos and logos deleted, previews kept apart
    (`photoStoreConnected`). Live since Dec 25: store `afta10-photos-live` is connected; first real uploads (a logo and a product photo) worked (see `docs/DEPLOY.md`).
-3. **Real email** for sign-up codes (e.g. Resend) behind `EmailProvider`; stop showing codes on screen on production.
+3. **Real email. BUILT (Dec 25, 2026)** in pull request #9: Resend sender, branded code email, send limits, masked logs,
+   "couldn't send" message. Switches on when `EMAIL_PROVIDER=resend` and `RESEND_API_KEY` are set on Production, after
+   afta10.com is bought and verified in Resend (steps in `docs/DEPLOY.md`).
 4. **Password changes:** "change password" for everyone, "forgot password" by email code, and force staff to change
    their temporary password on first sign-in.
 5. **Customers and orders in the database** (roadmap M3–M5): customer accounts (Google sign-in), cart and checkout on
