@@ -12,11 +12,11 @@ language: the founder is learning and will maintain this.
 **Start here:** `docs/HANDOFF.md` lists the founder's latest requests, what was built, known limitations and the next
 tasks in order.
 
-## Current state (Dec 24, 2026)
+## Current state (Dec 25, 2026)
 
 Two layers live side by side:
 
-**Real, server-side (database):** accounts and vendors.
+**Real, server-side (database):** accounts and vendors. The live site uses the permanent Turso database since Dec 25, 2026.
 - Database: SQLite through libsql + Drizzle ORM (`src/db/schema.ts`, migrations in `drizzle/`, local file `data/afta10.db`).
   Chosen over Prisma because it needs no engine download or Docker; it can move to hosted libsql/Turso, or be ported to PostgreSQL.
 - Accounts (`src/lib/auth/`): one `users` table with roles **master**, **admin** (staff), **vendor**. scrypt password hashing,
@@ -70,7 +70,7 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 - Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS 4. Customer site, vendor dashboard and admin live in one app.
 - Drizzle ORM + libsql (SQLite locally). Own session-based auth (no Auth.js yet); Google sign-in for customers still to add.
 - Planned: Meilisearch behind a `SearchService` interface; SMS phone verification; real email, payment and ID-check providers.
-- Tests: Vitest (`npm test`) for logic in `src/lib` (36 tests). Add Playwright for the main flows.
+- Tests: Vitest (`npm test`) for logic in `src/lib` (39 tests). Add Playwright for the main flows.
 
 ## Non-negotiable rules
 
@@ -86,6 +86,7 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 5. **Money is integer cents (EC$).** Never floats. Display with `formatEC`.
 6. **Time zone is America/St_Vincent (UTC−4, no daylight saving).** Hours can run past midnight; use `isOpenAt`.
 7. **Role checks on the server for every action** (customer, vendor, rider, admin). Never trust the client.
+   Never log full database errors (they contain query values such as emails and password hashes); see `safeReason` in `src/instrumentation.ts`.
    Staff actions go through `whyNot()` in `src/lib/auth/permissions.ts` and are written to `audit_log`.
    Load signed-in users with `requireUser` / `loadVendor`; never export helpers that return user rows from a `"use server"` file.
 8. Secrets in `.env` or Vercel environment variables, never committed or printed. Keep `.env.example` up to date.
