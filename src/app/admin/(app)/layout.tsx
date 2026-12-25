@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { PERMISSION_LABELS } from "@/lib/auth/permissions";
 import { logoutStaff } from "../actions";
@@ -7,6 +8,7 @@ export const metadata = { title: "Administration" };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const me = await requireUser(["master", "admin"], "/admin/login");
+  if (me.mustChangePassword) redirect("/admin/password");
   const isMaster = me.role === "master";
   const allowed = isMaster
     ? ["Full control of every account"]
@@ -19,6 +21,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     ...(isMaster ? ([["/admin/staff", "Staff & permissions"]] as [string, string][]) : []),
     ["/admin/log", "Activity log"],
     ["/admin/demo", "Demo insights"],
+    ["/admin/password", "Change password"],
   ];
 
   return (

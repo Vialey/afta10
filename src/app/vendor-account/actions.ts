@@ -9,6 +9,7 @@ import type { FormState } from "@/components/forms";
 import { db, products, vendorProfiles } from "@/db";
 import { checkEmailCode, createUser, emailTaken, sendEmailCode, signIn } from "@/lib/auth/accounts";
 import { passwordProblem } from "@/lib/auth/password";
+import { changePassword, requestPasswordReset, resetPassword } from "@/lib/auth/passwords";
 import { currentUser, endSession, startSession } from "@/lib/auth/session";
 import { requireVerifiedVendor } from "@/lib/vendor";
 import { isSwatchKey } from "@/lib/palette";
@@ -75,6 +76,32 @@ export async function resendCode(): Promise<FormState> {
   const sent = await sendEmailCode(user);
   if ("error" in sent) return { error: sent.error };
   return { notice: `We sent a new code to ${user.email}.`, devCode: sent.code ?? undefined };
+}
+
+/** "Forgot password?" step 1: email a code (same answer whether or not the account exists). */
+export async function requestVendorReset(_: FormState, f: FormData): Promise<FormState> {
+  const email = str(f, "email").trim();
+  if (!email) return { error: "Enter your email address." };
+  const { notice, devCode } = await requestPasswordReset(email, ["vendor"]);
+  return { notice, devCode, values: { email } };
+}
+
+/** "Forgot password?" step 2: check the code and save the new password, then sign in again. */
+export async function resetVendorPassword(_: FormState, f: FormData): Promise<FormState> {
+  const email = str(f, "email");
+  if (str(f, "password") !== str(f, "confirm")) return { fieldErrors: { confirm: "The passwords don't match." }, values: { email } };
+  const result = await resetPassword(email, ["vendor"], str(f, "code"), str(f, "password"));
+  if ("error" in result) return { error: result.error, values: { email } };
+  redirect("/vendor-account/login?reset=1");
+}
+
+export async function changeVendorPassword(_: FormState, f: FormData): Promise<FormState> {
+  const user = await requireVerifiedVendor();
+  if (str(f, "password") !== str(f, "confirm")) return { fieldErrors: { confirm: "The passwords don't match." } };
+  const result = await changePassword(user, str(f, "current"), str(f, "password"));
+  if ("error" in result) return result.field ? { fieldErrors: { [result.field]: result.error } } : { error: result.error };
+  await startSession(user.id); // every session was ended, including this one: keep this device signed in
+  return { notice: "Password changed. Any other device signed in to your account has been signed out." };
 }
 
 export async function logout() {

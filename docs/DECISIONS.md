@@ -18,6 +18,8 @@ Update this file whenever something is confirmed or changes.
   no second account or hand-copied keys; the private store keeps the "public only once approved" rule in our own code.
 - Email: **Resend** free plan, sending from `codes@afta10.com`; domain **afta10.com** bought through Vercel (US$11.90/year)
   (approved Dec 25, 2026). Gmail app passwords were rejected: personal address, daily caps, ties the business to a personal account.
+- Passwords: the master account can change its own password and use "Forgot password?" by email code like everyone else;
+  everything else about it stays locked (approved Dec 25, 2026). Keep the master Gmail protected with 2-step verification.
 - Hosting: **Vercel** (Hobby, free) for now; move to Pro (about US$20/month) before taking real orders.
 - Accounts: one **master** account (created from the command line only) controls everything; **staff** accounts get only the
   permissions the master ticks (block, remove, manage operations); **vendors** sign up with a unique email, legal name as on

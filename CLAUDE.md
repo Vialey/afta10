@@ -20,7 +20,10 @@ Two layers live side by side:
 - Database: SQLite through libsql + Drizzle ORM (`src/db/schema.ts`, migrations in `drizzle/`, local file `data/afta10.db`).
   Chosen over Prisma because it needs no engine download or Docker; it can move to hosted libsql/Turso, or be ported to PostgreSQL.
 - Accounts (`src/lib/auth/`): one `users` table with roles **master**, **admin** (staff), **vendor**. scrypt password hashing,
-  httpOnly session cookies (only a hash stored), 5 failed logins → 15 min lockout, 6-digit email verification codes.
+  httpOnly session cookies (only a hash stored), 5 failed logins → 15 min lockout, 6-digit email codes (`email_codes.purpose`:
+  `verify` for sign-up, `reset` for "Forgot password?"). Password change and reset in `src/lib/auth/passwords.ts`: both sign the
+  account out everywhere, clear lockouts, write `audit_log` and email a notice; the reset form answers the same for unknown emails.
+  Staff created by the master have `must_change_password` and are sent to `/admin/password` until they choose their own.
 - Email goes through `src/lib/providers/email.ts`: Resend on the live site once `EMAIL_PROVIDER=resend` and `RESEND_API_KEY` are set
   (`realEmailEnabled()`), a console stand-in everywhere else (previews never email real people; on Vercel it logs only a masked
   address). Email text in `src/lib/emails.ts`. "Send a new code" is limited to 1 a minute and 5 an hour while real email is on
@@ -74,7 +77,7 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 - Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS 4. Customer site, vendor dashboard and admin live in one app.
 - Drizzle ORM + libsql (SQLite locally). Own session-based auth (no Auth.js yet); Google sign-in for customers still to add.
 - Planned: Meilisearch behind a `SearchService` interface; SMS phone verification; real email, payment and ID-check providers.
-- Tests: Vitest (`npm test`) for logic in `src/lib` (56 tests). Add Playwright for the main flows.
+- Tests: Vitest (`npm test`) for logic in `src/lib` (69 tests). Add Playwright for the main flows.
 
 ## Non-negotiable rules
 
@@ -95,8 +98,9 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
    Staff actions go through `whyNot()` in `src/lib/auth/permissions.ts` and are written to `audit_log`.
    Load signed-in users with `requireUser` / `loadVendor`; never export helpers that return user rows from a `"use server"` file.
 8. Secrets in `.env` or Vercel environment variables, never committed or printed. Keep `.env.example` up to date.
-9. **Exactly one master account.** Created only by `npm run master:create`, never from the website. Nobody, including the master,
-   can block, remove or change it from the app. Only the master creates staff, sets their permissions, or acts on staff.
+9. **Exactly one master account.** Created only by `npm run master:create` (or from Vercel env vars at start-up), never from the website.
+   Nobody, including the master, can block, remove, demote or otherwise change it from the app. The one exception: the master
+   can change its own password, or reset it by email code like any account (approved Dec 25, 2026). Only the master creates staff, sets their permissions, or acts on staff.
 10. **Vendor privacy:** legal name, date of birth and street address are visible to the vendor and staff only, never on public pages.
 
 ## How to work in this repo

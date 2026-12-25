@@ -28,6 +28,9 @@ export const users = sqliteTable(
     permissions: text("permissions", { mode: "json" }).$type<AdminPermissions>(),
     failedLogins: integer("failed_logins").notNull().default(0),
     lockedUntil: integer("locked_until", { mode: "timestamp_ms" }),
+    /** Set for staff created with a temporary password: they must choose their own before doing anything else. */
+    mustChangePassword: integer("must_change_password", { mode: "boolean" }).notNull().default(false),
+    passwordChangedAt: integer("password_changed_at", { mode: "timestamp_ms" }),
     statusReason: text("status_reason"),
     createdAt: createdAt(),
   },
@@ -123,6 +126,8 @@ export const emailCodes = sqliteTable("email_codes", {
   userId: text("user_id")
     .notNull()
     .references(() => users.id),
+  /** "verify": confirms a new account's email. "reset": lets someone who forgot their password choose a new one. */
+  purpose: text("purpose", { enum: ["verify", "reset"] }).notNull().default("verify"),
   codeHash: text("code_hash").notNull(),
   expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
   attempts: integer("attempts").notNull().default(0),

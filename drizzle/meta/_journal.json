@@ -15,6 +15,13 @@
       "when": 1798231352747,
       "tag": "0001_email_send_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798237935674,
+      "tag": "0002_password_reset",
+      "breakpoints": true
     }
   ]
 }

@@ -14,6 +14,8 @@ const WORDS: Record<string, string> = {
   admin_created: "created staff account",
   permissions_changed: "changed permissions of",
   signed_in: "signed in",
+  password_changed: "changed their password",
+  password_reset: "reset their password by email code",
   master_created: "master account created",
 };
 

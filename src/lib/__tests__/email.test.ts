@@ -90,3 +90,17 @@ describe("limits on new codes", () => {
     expect(nextSend(h, t(61))).toHaveProperty("history");
   });
 });
+
+describe("password emails", () => {
+  it("makes the reset code email clearly different from the sign-up one", async () => {
+    const { passwordResetEmail, passwordChangedEmail } = await import("../emails");
+    const reset = passwordResetEmail("246810", 15);
+    expect(reset.subject).toBe("246810 is your Afta 10 password reset code");
+    expect(reset.text).toContain("246810");
+    expect(reset.html).toContain("246810");
+    expect(reset.text).toContain("Never share this code");
+    const changed = passwordChangedEmail();
+    expect(changed.text).toContain("Forgot password?");
+    expect(changed.html).not.toMatch(/\d{6}/);
+  });
+});

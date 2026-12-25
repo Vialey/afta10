@@ -1,18 +1,18 @@
 import "server-only";
 // Account creation, sign-in with lockout, and email verification codes.
 import { createHash, randomInt, randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db, emailCodes, users, type User } from "@/db";
 import { emailServiceConnected, showEmailCodesOnScreen } from "@/lib/env";
-import { verificationEmail } from "@/lib/emails";
+import { passwordResetEmail, verificationEmail } from "@/lib/emails";
 import { emailProvider, EmailSendError } from "@/lib/providers/email";
 import { nextSend } from "./codeLimits";
 import { hashPassword, verifyPassword } from "./password";
 
 export const normaliseEmail = (e: string) => e.trim().toLowerCase();
 
-const MAX_FAILED = 5;
-const LOCK_MINUTES = 15;
+export const MAX_FAILED = 5;
+export const LOCK_MINUTES = 15;
 const CODE_MINUTES = 15;
 
 export async function emailTaken(email: string) {
@@ -27,6 +27,8 @@ export async function createUser(input: {
   role: User["role"];
   permissions?: User["permissions"];
   verified?: boolean;
+  /** The password was chosen by someone else (staff accounts): ask for a new one at first sign-in. */
+  temporaryPassword?: boolean;
 }): Promise<User> {
   const row = {
     id: randomUUID(),
@@ -37,6 +39,7 @@ export async function createUser(input: {
     role: input.role,
     permissions: input.permissions ?? null,
     emailVerifiedAt: input.verified ? new Date() : null,
+    mustChangePassword: !!input.temporaryPassword,
   };
   // The unique index on email is the final guard if two sign-ups race.
   return db.insert(users).values(row).returning().get();
@@ -74,9 +77,12 @@ const hashCode = (code: string) => createHash("sha256").update(code).digest("hex
  * service yet, development, previews), otherwise { code: null }. Returns { error } when the person must wait or the
  * email could not be sent.
  */
-export async function sendEmailCode(user: User): Promise<{ code: string | null } | { error: string }> {
+export type CodePurpose = "verify" | "reset";
+const codeRow = (userId: string, purpose: CodePurpose) => and(eq(emailCodes.userId, userId), eq(emailCodes.purpose, purpose));
+
+export async function sendEmailCode(user: User, purpose: CodePurpose = "verify"): Promise<{ code: string | null } | { error: string }> {
   const now = new Date();
-  const previous = await db.select().from(emailCodes).where(eq(emailCodes.userId, user.id)).get();
+  const previous = await db.select().from(emailCodes).where(codeRow(user.id, purpose)).get();
   // Limits only matter when real emails go out; on-screen codes cost nothing and reach nobody.
   let history = { sentAt: now, windowStartedAt: now, sendsInWindow: 1 } as { sentAt: Date | null; windowStartedAt: Date | null; sendsInWindow: number };
   if (emailServiceConnected()) {
@@ -86,35 +92,41 @@ export async function sendEmailCode(user: User): Promise<{ code: string | null }
   }
 
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
-  await db.delete(emailCodes).where(eq(emailCodes.userId, user.id));
+  await db.delete(emailCodes).where(codeRow(user.id, purpose));
   await db.insert(emailCodes).values({
     id: randomUUID(),
     userId: user.id,
+    purpose,
     codeHash: hashCode(code),
     expiresAt: new Date(now.getTime() + CODE_MINUTES * 60_000),
     ...history,
   });
   try {
-    await emailProvider().send({ to: user.email, ...verificationEmail(code, CODE_MINUTES) });
+    const message = purpose === "reset" ? passwordResetEmail(code, CODE_MINUTES) : verificationEmail(code, CODE_MINUTES);
+    await emailProvider().send({ to: user.email, ...message });
   } catch (e) {
     // Log the reason only: never the address or the code.
     console.error(`[email] Could not send a code: ${e instanceof EmailSendError ? e.message : "unexpected error"}`);
     // A failed send still counts towards the hourly limit, but the person may try again straight away.
-    await db.update(emailCodes).set({ sentAt: previous?.sentAt ?? null }).where(eq(emailCodes.userId, user.id));
+    await db.update(emailCodes).set({ sentAt: previous?.sentAt ?? null }).where(codeRow(user.id, purpose));
     return { error: "We couldn't send the email just now. Please try again in a minute." };
   }
   return { code: showEmailCodesOnScreen() ? code : null };
 }
 
-export async function checkEmailCode(userId: string, code: string): Promise<string | null> {
-  const row = await db.select().from(emailCodes).where(eq(emailCodes.userId, userId)).get();
+/**
+ * Checks a code. Returns a message for the person if it's wrong, otherwise null and the code is used up.
+ * Either kind of code proves the person can read the account's email, so a correct one also confirms the email.
+ */
+export async function checkEmailCode(userId: string, code: string, purpose: CodePurpose = "verify"): Promise<string | null> {
+  const row = await db.select().from(emailCodes).where(codeRow(userId, purpose)).get();
   if (!row || row.expiresAt < new Date()) return "That code has expired. Send a new one.";
   if (row.attempts >= 5) return "Too many wrong codes. Send a new one.";
   if (row.codeHash !== hashCode(code.trim())) {
     await db.update(emailCodes).set({ attempts: row.attempts + 1 }).where(eq(emailCodes.id, row.id));
     return "That code isn't right.";
   }
-  await db.update(users).set({ emailVerifiedAt: new Date() }).where(and(eq(users.id, userId)));
-  await db.delete(emailCodes).where(eq(emailCodes.userId, userId));
+  await db.update(users).set({ emailVerifiedAt: new Date() }).where(and(eq(users.id, userId), isNull(users.emailVerifiedAt)));
+  await db.delete(emailCodes).where(eq(emailCodes.id, row.id));
   return null;
 }
