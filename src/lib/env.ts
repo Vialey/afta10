@@ -12,6 +12,10 @@ export const isVercelProduction = () => process.env.VERCEL_ENV === "production";
  * Returns null when none is set: then a local file (your computer) or a temporary file (Vercel) is used.
  */
 export function configuredDatabase(): { url: string; authToken?: string } | null {
+  // Safety: preview links (unmerged changes) never touch a permanent database unless it is marked as a separate
+  // preview database. Otherwise a preview could add the public demo accounts, or run an unmerged table change,
+  // on the live site's database. Set PREVIEW_HAS_OWN_DATABASE=true (Preview only) when Preview has its own Turso database.
+  if (process.env.VERCEL_ENV === "preview" && process.env.PREVIEW_HAS_OWN_DATABASE !== "true") return null;
   const url = (process.env.DATABASE_URL || process.env.TURSO_DATABASE_URL || "").trim();
   if (!url) return null;
   const authToken = (process.env.DATABASE_AUTH_TOKEN || process.env.TURSO_AUTH_TOKEN || "").trim() || undefined;
