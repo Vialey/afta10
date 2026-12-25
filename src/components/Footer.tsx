@@ -9,7 +9,6 @@ export function Footer() {
         <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">
           <Link href="/vendor-account/signup" className="hover:text-sun">Sell on Afta 10</Link>
           <Link href="/vendor-account/login" className="hover:text-sun">Vendor sign-in</Link>
-          <Link href="/vendor-dashboard" className="hover:text-sun">Demo order desk</Link>
           <Link href="/admin/login" className="hover:text-sun">Staff</Link>
           <span>Help centre</span>
           <span>Terms</span>

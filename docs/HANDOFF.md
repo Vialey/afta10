@@ -117,15 +117,19 @@ Ask the founder before adding any paid service.
    (no money moves until a payment provider is chosen and the ID check exists) and **email sign-in first** (Google later):
    - **Stage 1, shopper accounts. LIVE** (pull request #11): sign-up/sign-in/verify/forgot/change password at `/account/...`,
      account page with name, phone (not SMS-checked), saved addresses; header shows who is signed in; staff "Shoppers" filter.
-   - **Stage 2, cart and checkout. BUILT** in pull request #12: "Add to cart" on approved vendors' products (home shelf and
+   - **Stage 2, cart and checkout. LIVE** (pull request #12): "Add to cart" on approved vendors' products (home shelf and
      store pages), cart and checkout priced on the server, one order per shop, delivery (saved address) or pickup, 5% service
      fee, pretend payment, hand-off code, shopper order list and order page. Sample shops show "Example shop: can't be ordered
      from". Also: new "Testing" bar wording and a branded 404 page.
      Known gaps: real vendors have no opening hours or delivery options yet (all treated as open, delivery and pickup both
      offered, the vendor delivers); delivery fee has no distance part (no map pins yet); Plus isn't applied to real orders.
      Open question for the founder: for pickup, should the shop's street address be shown to the shopper once the shop accepts?
-   - Stage 3: vendor Orders tab (accept/decline, ready, complete, auto-cancel), shopper order page with hand-off code, real sales
-     in the dashboard. Per-order chat afterwards.
+   - **Stage 3, shops handle orders. BUILT** in pull request #13: vendor Orders tab (accept, decline with a reason, ready,
+     complete with the shopper's hand-off code, cancel with a reason), auto-cancel after 15 minutes, shopper progress steps and
+     cancel-before-accept, emails at each step, pages update themselves, completed orders in the sales dashboard. The old demo
+     order desk now leads to the Orders tab.
+     Known gaps: no sound alert or text message for new orders (email only, and only when the shop checks); per-order chat;
+     staff can't see or help with orders yet; no refunds (nothing to refund while payments are pretend).
 6. Vendor ID check before approval, using the `KycProvider` interface. **On hold** (founder, Dec 25, 2026).
 
 ## Commands

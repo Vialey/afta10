@@ -6,6 +6,7 @@ import { logout } from "../actions";
 export const metadata = { title: "Vendor account" };
 
 const NAV = [
+  ["/vendor-account/orders", "Orders"],
   ["/vendor-account", "Sales dashboard"],
   ["/vendor-account/products", "Products"],
   ["/vendor-account/store", "Store look"],

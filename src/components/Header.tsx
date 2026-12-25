@@ -160,7 +160,7 @@ export function Header() {
           <Link href={me ? ACCOUNT_HOME[me.role] : "/account/login"} className="rounded-md px-3 py-2.5 hover:bg-night-2">
             {me ? `Hi, ${me.firstName}` : "Sign in"}
           </Link>
-          <Link href="/orders" className="rounded-md px-3 py-2.5 hover:bg-night-2">
+          <Link href={me?.role === "vendor" ? "/vendor-account/orders" : "/orders"} className="rounded-md px-3 py-2.5 hover:bg-night-2">
             Orders
           </Link>
           <Link href="/cart" className="flex items-center gap-1.5 rounded-md px-3 py-2.5 hover:bg-night-2" aria-label={`Cart, ${count} items`}>

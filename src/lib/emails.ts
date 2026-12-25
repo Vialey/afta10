@@ -59,3 +59,37 @@ export function passwordChangedEmail() {
     html: layout(p(lines[0], "padding:28px 24px 8px;font-size:16px") + p(lines[1]) + p(lines[2], "padding:8px 24px 28px;font-size:15px")),
   };
 }
+
+// Order emails carry only the order number (6 letters/digits) and fixed words: no names, items or addresses.
+const orderNo = (id: string) => id.slice(0, 6).toUpperCase();
+
+function noticeEmail(subject: string, lines: string[], button: { label: string; url: string }) {
+  const text = [...lines, "", `${button.label}: ${button.url}`, "", FOOTER].join("\n");
+  const html = layout(
+    lines.map((l, i) => p(l, i === 0 ? "padding:28px 24px 8px;font-size:16px;font-weight:700" : "padding:8px 24px;font-size:15px")).join("") +
+      `<tr><td style="padding:16px 24px 28px"><a href="${button.url}" style="display:inline-block;background:#FFC93C;color:#0B1D3A;font-weight:700;padding:12px 20px;border-radius:10px;text-decoration:none">${button.label}</a></td></tr>`,
+  );
+  return { subject, text, html };
+}
+
+export function newOrderEmail(orderId: string, minutes: number, siteUrl: string) {
+  return noticeEmail(
+    `New Afta 10 order #${orderNo(orderId)}`,
+    [`You have a new order: #${orderNo(orderId)}.`, `Please accept or decline it within ${minutes} minutes, or it will be cancelled automatically.`],
+    { label: "Open your orders", url: `${siteUrl}/vendor-account/orders` },
+  );
+}
+
+const SHOPPER_UPDATES = {
+  accepted: ["was accepted", "The shop is preparing your order."],
+  ready: ["is ready", "Your order is ready. Have your hand-off code ready."],
+  cancelled: ["was cancelled", "Your order was cancelled. No money was taken."],
+} as const;
+
+export function orderUpdateEmail(orderId: string, status: keyof typeof SHOPPER_UPDATES, siteUrl: string) {
+  const [verb, line] = SHOPPER_UPDATES[status];
+  return noticeEmail(`Your Afta 10 order #${orderNo(orderId)} ${verb}`, [`Order #${orderNo(orderId)} ${verb}.`, line], {
+    label: "See your order",
+    url: `${siteUrl}/orders/${orderId}`,
+  });
+}

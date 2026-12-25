@@ -61,3 +61,10 @@ export const scratchDir = () => (process.env.VERCEL ? "/tmp" : null);
  */
 export const photoStoreConnected = () =>
   !!(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID) && !!configuredDatabase();
+
+/** The site's address for links in emails: the live domain on production, the preview's own address on previews. */
+export function siteUrl(): string {
+  if (isVercelProduction() && process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
+  return "http://localhost:3000";
+}

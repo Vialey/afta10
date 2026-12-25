@@ -3,7 +3,10 @@ import { notFound } from "next/navigation";
 import { requireCustomer } from "@/lib/customer";
 import { formatEC } from "@/lib/money";
 import { customerOrder } from "@/lib/orders";
+import { AutoRefresh } from "@/components/AutoRefresh";
+import { ACCEPT_WINDOW_MINUTES } from "@/lib/orderFlow";
 import { SHOPPER_STATUS, shortOrderNo, TONE_CLASS } from "@/lib/orderStatus";
+import { CancelOrder } from "./CancelOrder";
 
 export const metadata = { title: "Order" };
 
@@ -39,10 +42,38 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         </section>
       )}
 
-      {o.status === "placed" && (
-        <p className="mb-4 rounded-xl border border-line bg-white p-4">
-          The shop has your order and needs to accept it. Shops will be able to accept, prepare and complete orders in the next update; until then this is a test order.
+      {open && <AutoRefresh seconds={20} />}
+      {o.status === "cancelled" ? (
+        <p role="status" className="mb-4 rounded-xl border border-line bg-white p-4">
+          <b>This order was cancelled.</b> {o.cancelledBy === "vendor" ? `The shop said: ${o.cancelReason}.` : o.cancelReason} No money was taken.
         </p>
+      ) : (
+        <section className="mb-4 rounded-xl border border-line bg-white p-5" aria-label="Order progress">
+          <ol className="grid grid-cols-4 gap-2 text-center text-sm">
+            {(
+              [
+                ["Placed", o.placedAt],
+                ["Accepted", o.acceptedAt],
+                [o.fulfilment === "delivery" ? "On the way" : "Ready", o.readyAt],
+                ["Completed", o.completedAt],
+              ] as const
+            ).map(([label, at], i) => (
+              <li key={label} aria-current={i === [o.placedAt, o.acceptedAt, o.readyAt, o.completedAt].filter(Boolean).length - 1 ? "step" : undefined}>
+                <span className={`mx-auto mb-1 block h-2 rounded-full ${at ? "bg-ok" : "bg-line"}`} />
+                <b className={at ? "" : "text-mute"}>{label}</b>
+                {at && <span className="block text-xs text-mute">{at.toLocaleTimeString("en-US", { timeZone: "America/St_Vincent", hour: "numeric", minute: "2-digit" })}</span>}
+              </li>
+            ))}
+          </ol>
+          {o.status === "placed" && (
+            <>
+              <p className="mt-3 text-sm">Waiting for the shop to accept. If they don&apos;t within {ACCEPT_WINDOW_MINUTES} minutes, the order is cancelled automatically. This page updates by itself.</p>
+              <CancelOrder orderId={o.id} />
+            </>
+          )}
+          {o.status === "accepted" && <p className="mt-3 text-sm">The shop is preparing your order.</p>}
+          {o.status === "ready" && <p className="mt-3 text-sm">{o.fulfilment === "delivery" ? "Your order is on the way." : "Your order is ready to collect."} Have your hand-off code ready.</p>}
+        </section>
       )}
 
       <section className="mb-4 rounded-xl border border-line bg-white p-5">
