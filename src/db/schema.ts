@@ -9,7 +9,7 @@ const createdAt = () =>
     .notNull()
     .default(sql`(unixepoch() * 1000)`);
 
-/** Every person who signs in: the one master, staff admins and vendors (customers later). */
+/** Every person who signs in: the one master, staff admins, vendors and customers (shoppers). */
 export const users = sqliteTable(
   "users",
   {
@@ -22,7 +22,7 @@ export const users = sqliteTable(
     legalName: text("legal_name").notNull(),
     /** YYYY-MM-DD */
     dateOfBirth: text("date_of_birth"),
-    role: text("role", { enum: ["master", "admin", "vendor"] }).notNull(),
+    role: text("role", { enum: ["master", "admin", "vendor", "customer"] }).notNull(),
     status: text("status", { enum: ["active", "blocked", "removed"] }).notNull().default("active"),
     /** Admins only: what the master allows them to do. JSON of AdminPermissions. */
     permissions: text("permissions", { mode: "json" }).$type<AdminPermissions>(),
@@ -61,6 +61,36 @@ export const vendorProfiles = sqliteTable("vendor_profiles", {
   approval: text("approval", { enum: ["pending", "approved", "rejected"] }).notNull().default("pending"),
   createdAt: createdAt(),
 });
+
+/** Shopper details. Private: only the shopper (and staff) see them; vendors only ever see a first name and order number. */
+export const customerProfiles = sqliteTable("customer_profiles", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id),
+  /** Saved as typed, normalised to +1 784 … where possible. Not verified until an SMS provider is chosen. */
+  phone: text("phone"),
+  phoneVerifiedAt: integer("phone_verified_at", { mode: "timestamp_ms" }),
+  createdAt: createdAt(),
+});
+
+/** A shopper's saved delivery addresses. Typed in for now; a map pin can be added later (lat/lng columns). */
+export const addresses = sqliteTable(
+  "addresses",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    label: text("label").notNull(),
+    line: text("line").notNull(),
+    area: text("area").notNull(),
+    /** Directions for the driver, e.g. "blue gate opposite the church". */
+    notes: text("notes"),
+    isDefault: integer("is_default", { mode: "boolean" }).notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [index("addresses_user_idx").on(t.userId)],
+);
 
 export const products = sqliteTable(
   "products",

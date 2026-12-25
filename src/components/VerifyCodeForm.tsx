@@ -1,14 +1,16 @@
 "use client";
 
+// "Check your email" step after sign-up, shared by vendor and shopper accounts.
 import { useActionState } from "react";
 import { AuthCard, Field, FormMessage, SubmitButton, type FormState } from "@/components/forms";
-import { resendCode, verifyEmail } from "../actions";
 
-export function VerifyForm({ email, demo, unsent }: { email: string; demo: boolean; unsent?: boolean }) {
-  const [state, action] = useActionState<FormState, FormData>(verifyEmail, undefined);
-  const [resent, resend] = useActionState<FormState, FormData>(resendCode, undefined);
+type Action = (state: FormState, form: FormData) => Promise<FormState>;
+
+export function VerifyCodeForm({ badge, email, demo, unsent, verify, resend }: { badge: string; email: string; demo: boolean; unsent?: boolean; verify: Action; resend: Action }) {
+  const [state, action] = useActionState<FormState, FormData>(verify, undefined);
+  const [resent, again] = useActionState<FormState, FormData>(resend, undefined);
   return (
-    <AuthCard badge="Vendor account" title="Check your email">
+    <AuthCard badge={badge} title="Check your email">
       {unsent && !resent ? (
         <p className="mb-5 rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert">
           We couldn&apos;t send the code to <b>{email}</b> just now. Press “Send a new code” to try again.
@@ -30,7 +32,7 @@ export function VerifyForm({ email, demo, unsent }: { email: string; demo: boole
         <Field label="Code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required />
         <SubmitButton className="w-full">Confirm email</SubmitButton>
       </form>
-      <form action={resend} className="mt-3 text-center">
+      <form action={again} className="mt-3 text-center">
         <button className="min-h-11 text-sm font-semibold underline">Send a new code</button>
       </form>
     </AuthCard>

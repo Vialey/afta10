@@ -111,12 +111,17 @@ Ask the founder before adding any paid service.
 3. **Real email. LIVE (Dec 25, 2026)** (pull request #9): codes are emailed from `codes@afta10.com` through Resend; domain
    afta10.com bought through Vercel (auto-renew on), Resend records and a DMARC record (`p=none`) in Vercel DNS. Setup steps in
    `docs/DEPLOY.md`. Tested by the founder with a real sign-up.
-4. **Password changes. BUILT (Dec 25, 2026)** in pull request #10: "Change password" (vendor account → Password, admin → Change
-   password), "Forgot password?" by email code on both sign-in pages, staff must replace their temporary password at first sign-in.
-   The master may change or reset its own password (rule 9 in `CLAUDE.md`).
-5. **Customers and orders in the database** (roadmap M3–M5): customer accounts (Google sign-in), cart and checkout on
-   the server, orders against real vendor products, vendor order queue, so the sales dashboard shows real sales.
-6. Vendor ID check before approval, using the `KycProvider` interface.
+4. **Password changes. LIVE (Dec 25, 2026)** (pull request #10): change password, "Forgot password?" by email code (tested live by
+   the founder), staff must replace temporary passwords, the master may change or reset its own password.
+5. **Customers and orders in the database** (roadmap M3–M5), approved Dec 25, 2026 in three stages, with **pretend payments**
+   (no money moves until a payment provider is chosen and the ID check exists) and **email sign-in first** (Google later):
+   - **Stage 1, shopper accounts. BUILT** in pull request #11: sign-up/sign-in/verify/forgot/change password at `/account/...`,
+     account page with name, phone (not SMS-checked), saved addresses; header shows who is signed in; staff "Shoppers" filter.
+   - Stage 2: cart and checkout on the server with approved vendors' real products, one order per vendor, delivery/pickup,
+     5% service fee, pretend payment; sample shops stay visible but can't be ordered from.
+   - Stage 3: vendor Orders tab (accept/decline, ready, complete, auto-cancel), shopper order page with hand-off code, real sales
+     in the dashboard. Per-order chat afterwards.
+6. Vendor ID check before approval, using the `KycProvider` interface. **On hold** (founder, Dec 25, 2026).
 
 ## Commands
 

@@ -16,10 +16,11 @@ tasks in order.
 
 Two layers live side by side:
 
-**Real, server-side (database):** accounts and vendors. The live site uses the permanent Turso database since Dec 25, 2026.
+**Real, server-side (database):** accounts, vendors and shopper accounts. The live site uses the permanent Turso database since Dec 25, 2026.
 - Database: SQLite through libsql + Drizzle ORM (`src/db/schema.ts`, migrations in `drizzle/`, local file `data/afta10.db`).
   Chosen over Prisma because it needs no engine download or Docker; it can move to hosted libsql/Turso, or be ported to PostgreSQL.
-- Accounts (`src/lib/auth/`): one `users` table with roles **master**, **admin** (staff), **vendor**. scrypt password hashing,
+- Accounts (`src/lib/auth/`): one `users` table with roles **master**, **admin** (staff), **vendor**, **customer** (shopper).
+  One email address = one account, whatever the role. scrypt password hashing,
   httpOnly session cookies (only a hash stored), 5 failed logins → 15 min lockout, 6-digit email codes (`email_codes.purpose`:
   `verify` for sign-up, `reset` for "Forgot password?"). Password change and reset in `src/lib/auth/passwords.ts`: both sign the
   account out everywhere, clear lockouts, write `audit_log` and email a notice; the reset form answers the same for unknown emails.
@@ -32,6 +33,10 @@ Two layers live side by side:
   business street address (private) and area (public); products with photo upload and background colour from
   `src/lib/palette.ts`; store colour and logo; sales dashboard with date-range picker, presets, daily and by-hour charts,
   top products (`src/lib/stats.ts`). New vendors are **pending** until staff approve them; pending stores are hidden.
+- **Shopper account** (`/account/...`): sign-up (name, email, password, email code), sign-in, forgot/change password, details
+  with optional phone (`normalisePhone`, not SMS-verified yet) and saved delivery addresses (`customer_profiles`, `addresses`;
+  private to the shopper and staff). Loaded with `requireCustomer` / `loadCustomer` (`src/lib/customer.ts`). The header asks
+  `/api/me` who is signed in so pages stay static. Cart, checkout and orders are still the browser demo (task 5 stages 2–3).
 - Public vendor store: `/store/[id]` (only approved + active). Home page shows a shelf of approved vendors' products.
 - **Master and staff** (`/admin/...`): accounts list with approve / reject / block / unblock / remove / restore, staff
   management (master only), activity log (`audit_log`). Rules in `src/lib/auth/permissions.ts` (tested).
@@ -77,7 +82,7 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 - Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS 4. Customer site, vendor dashboard and admin live in one app.
 - Drizzle ORM + libsql (SQLite locally). Own session-based auth (no Auth.js yet); Google sign-in for customers still to add.
 - Planned: Meilisearch behind a `SearchService` interface; SMS phone verification; real email, payment and ID-check providers.
-- Tests: Vitest (`npm test`) for logic in `src/lib` (69 tests). Add Playwright for the main flows.
+- Tests: Vitest (`npm test`) for logic in `src/lib` (76 tests). Add Playwright for the main flows.
 
 ## Non-negotiable rules
 

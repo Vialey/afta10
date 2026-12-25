@@ -37,6 +37,58 @@ export function checkVendorSignup(v: VendorSignup, today: string): Partial<Recor
   return e;
 }
 
+export interface CustomerSignup {
+  email: string;
+  name: string;
+  agree: boolean;
+}
+
+export function checkCustomerSignup(v: CustomerSignup): Partial<Record<keyof CustomerSignup, string>> {
+  const e: Partial<Record<keyof CustomerSignup, string>> = {};
+  if (!EMAIL_RE.test(v.email.trim())) e.email = "Enter a valid email address.";
+  const parts = v.name.trim().split(/\s+/);
+  if (parts.length < 2 || v.name.trim().length < 4) e.name = "Enter your first and last name.";
+  else if (v.name.trim().length > 80) e.name = "That name is too long.";
+  if (!v.agree) e.agree = "You need to agree to the terms.";
+  return e;
+}
+
+/**
+ * Tidies a phone number. Local SVG numbers (7 digits, or 784 + 7 digits) become "+1 784 555 1234";
+ * other international numbers starting with + are kept as typed digits. Returns null if it doesn't look like a phone number.
+ */
+export function normalisePhone(input: string): string | null {
+  const raw = input.trim();
+  if (!raw) return null;
+  if (!/^[+\d(][\d\s().-]*$/.test(raw)) return null;
+  const digits = raw.replace(/\D/g, "");
+  let local = "";
+  if (digits.length === 7) local = digits;
+  else if (digits.length === 10 && digits.startsWith("784")) local = digits.slice(3);
+  else if (digits.length === 11 && digits.startsWith("1784")) local = digits.slice(4);
+  if (local) return `+1 784 ${local.slice(0, 3)} ${local.slice(3)}`;
+  if (raw.startsWith("+") && digits.length >= 8 && digits.length <= 15) return `+${digits}`;
+  return null;
+}
+
+export interface AddressInput {
+  label: string;
+  line: string;
+  area: string;
+  notes: string;
+}
+
+export function checkAddress(a: AddressInput): Partial<Record<keyof AddressInput, string>> {
+  const e: Partial<Record<keyof AddressInput, string>> = {};
+  if (a.label.trim().length > 30) e.label = "Keep the name short, e.g. Home or Work.";
+  if (a.line.trim().length < 5) e.line = "Enter the street, house or building.";
+  else if (a.line.trim().length > 120) e.line = "That address is too long.";
+  if (a.area.trim().length < 2) e.area = "Enter the town or district.";
+  else if (a.area.trim().length > 60) e.area = "That's too long for a town or district.";
+  if (a.notes.trim().length > 200) e.notes = "Keep directions under 200 characters.";
+  return e;
+}
+
 export interface ProductInput {
   name: string;
   description: string;

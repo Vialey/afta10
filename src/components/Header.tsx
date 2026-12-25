@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CATEGORIES } from "@/lib/data";
 import { isOpenAt } from "@/lib/hours";
@@ -12,7 +12,28 @@ import { DemoBar } from "./DemoBar";
 
 type Option = { label: string; href: string; group: string; badge?: "Open" | "Closed" };
 
+type Me = { firstName: string; role: "master" | "admin" | "vendor" | "customer" } | null;
+const ACCOUNT_HOME: Record<NonNullable<Me>["role"], string> = { customer: "/account", vendor: "/vendor-account", admin: "/admin", master: "/admin" };
+
+/** Who is signed in, asked from the server after each page change (so sign-in and sign-out show straight away). */
+function useMe(): Me {
+  const pathname = usePathname();
+  const [me, setMe] = useState<Me>(null);
+  useEffect(() => {
+    let live = true;
+    fetch("/api/me", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: Me) => live && setMe(data))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [pathname]);
+  return me;
+}
+
 export function Header() {
+  const me = useMe();
   const router = useRouter();
   const { state, patch } = useStore();
   const now = useNow();
@@ -136,8 +157,8 @@ export function Header() {
         </form>
 
         <nav aria-label="Account" className="ml-auto flex items-center gap-1 text-sm font-semibold md:ml-0">
-          <Link href="/account" className="rounded-md px-3 py-2.5 hover:bg-night-2">
-            {state.user ? `Hi, ${state.user.name.split(" ")[0]}` : "Sign in"}
+          <Link href={me ? ACCOUNT_HOME[me.role] : "/account/login"} className="rounded-md px-3 py-2.5 hover:bg-night-2">
+            {me ? `Hi, ${me.firstName}` : "Sign in"}
           </Link>
           <Link href="/orders" className="rounded-md px-3 py-2.5 hover:bg-night-2">
             Orders

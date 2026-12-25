@@ -15,6 +15,7 @@ const FILTERS = [
   ["blocked", "Blocked"],
   ["removed", "Removed"],
   ["staff", "Staff"],
+  ["customers", "Shoppers"],
 ] as const;
 
 const BUTTONS: { action: StaffAction; label: string; show: (status: string, approval: string | null) => boolean; danger?: boolean }[] = [
@@ -51,7 +52,8 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
     .all();
 
   const list = rows.filter(({ user, profile }) => {
-    if (filter === "staff") return user.role !== "vendor";
+    if (filter === "staff") return user.role === "master" || user.role === "admin";
+    if (filter === "customers") return user.role === "customer";
     if (filter === "pending") return profile?.approval === "pending" && user.status === "active";
     if (filter === "all") return true;
     return user.status === filter;
@@ -118,7 +120,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
                     {user.statusReason && <span className="block text-xs text-red-700">Reason: {user.statusReason}</span>}
                   </td>
                   <td className="p-3">
-                    {user.role === "master" ? pill("Master", "warn") : user.role === "admin" ? pill("Staff", "plain") : pill("Vendor", "plain")}
+                    {user.role === "master" ? pill("Master", "warn") : user.role === "admin" ? pill("Staff", "plain") : user.role === "customer" ? pill("Shopper", "plain") : pill("Vendor", "plain")}
                     {profile && <span className="mt-1 block">{pill(profile.approval === "approved" ? "Approved" : profile.approval === "pending" ? "Waiting for approval" : "Rejected", profile.approval === "approved" ? "ok" : profile.approval === "pending" ? "warn" : "bad")}</span>}
                   </td>
                   <td className="p-3">

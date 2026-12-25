@@ -19,9 +19,11 @@ export function Field({
   name,
   error,
   hint,
+  id: customId,
   ...props
 }: { label: string; name: string; error?: string; hint?: ReactNode } & InputHTMLAttributes<HTMLInputElement>) {
-  const id = `f-${name}`;
+  // Pass an id when the same field name appears more than once on a page.
+  const id = customId ?? `f-${name}`;
   return (
     <div className="mb-4 flex flex-col gap-1">
       <label htmlFor={id} className="text-sm font-semibold">
