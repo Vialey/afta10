@@ -1,7 +1,15 @@
 // The text of emails the site sends. Plain text always, plus a simple branded HTML version.
-// Only digits and fixed words are placed into the HTML, so nothing needs escaping.
+// Only digits, fixed words and the fixed support address and Help link are placed into the HTML, so nothing needs escaping.
 
-const FOOTER = "Afta 10, the 24-hour market for St. Vincent and the Grenadines";
+import { HELP_URL, SUPPORT_EMAIL } from "@/lib/site";
+
+const TAGLINE = "Afta 10, the 24-hour market for St. Vincent and the Grenadines";
+const SAFETY = "Afta 10 staff will never ask for your password or hand-off code.";
+/** Plain-text footer: support address, Help centre, safety line, tagline. */
+const FOOTER = [`Questions? Email ${SUPPORT_EMAIL} or visit the Help centre: ${HELP_URL}`, SAFETY, TAGLINE].join("\n");
+const FOOTER_HTML =
+  `<b>Questions?</b> Email <a href="mailto:${SUPPORT_EMAIL}" style="color:#0B1D3A;font-weight:700">${SUPPORT_EMAIL}</a> or visit the ` +
+  `<a href="${HELP_URL}" style="color:#0B1D3A;font-weight:700">Help centre</a>.<br>${SAFETY}<br><span style="color:#6b7385">${TAGLINE}</span>`;
 
 function layout(rows: string) {
   return `<!DOCTYPE html><html><body style="margin:0;background:#F6F4EF;font-family:Inter,Arial,sans-serif;color:#0B1D3A">
@@ -9,7 +17,7 @@ function layout(rows: string) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:14px;overflow:hidden">
 <tr><td style="background:#0B1D3A;padding:18px 24px;color:#FFC93C;font-size:22px;font-weight:800">AFTA 10</td></tr>
 ${rows}
-<tr><td style="background:#FFF6E3;padding:14px 24px;font-size:13px;color:#4b5568">${FOOTER}</td></tr>
+<tr><td style="background:#FFF6E3;padding:14px 24px;font-size:13px;line-height:1.6;color:#4b5568">${FOOTER_HTML}</td></tr>
 </table></td></tr></table></body></html>`;
 }
 
@@ -51,7 +59,7 @@ export function passwordChangedEmail() {
   const lines = [
     "The password for your Afta 10 account was just changed, and every device signed in to it was signed out.",
     "If this was you, there's nothing more to do.",
-    "If it wasn't you, use “Forgot password?” on the sign-in page straight away to choose a new password, and contact Afta 10 support.",
+    `If it wasn't you, use “Forgot password?” on the sign-in page straight away to choose a new password, and email ${SUPPORT_EMAIL}.`,
   ];
   return {
     subject,

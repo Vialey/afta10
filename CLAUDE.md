@@ -65,6 +65,7 @@ Two layers live side by side:
 - **Help, Terms, Privacy** (`/help`, `/terms`, `/privacy`, `PolicyPage`): plain-language DRAFTS with a draft notice, pending
   review by a lawyer in St. Vincent. Support email and "last updated" date in `src/lib/site.ts`. Fees, time limits etc. come
   from code constants, so keep the wording in step when behaviour changes (e.g. the Privacy notice says staff can read chats).
+  Every email's footer (`src/lib/emails.ts`) also carries the support address and `HELP_URL` from `site.ts`.
 - **Shop hours and options** (`src/lib/shopHours.ts`, tested): vendors set their own hours at `/vendor-account/hours`
   ("open 24 hours" or per day, closing after midnight allowed), delivery and/or pickup, and a "Pause orders" switch (also on
   the Orders tab). Stored on `vendor_profiles` (`hours` JSON, `offers_delivery`, `offers_pickup`, `paused`, `hours_set_at`).
@@ -115,7 +116,7 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 - Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS 4. Customer site, vendor dashboard and admin live in one app.
 - Drizzle ORM + libsql (SQLite locally). Own session-based auth (no Auth.js yet); Google sign-in for customers still to add.
 - Planned: Meilisearch behind a `SearchService` interface; SMS phone verification; real email, payment and ID-check providers.
-- Tests: Vitest (`npm test`) for logic in `src/lib` (112 tests). Add Playwright for the main flows.
+- Tests: Vitest (`npm test`) for logic in `src/lib` (113 tests). Add Playwright for the main flows.
 
 ## Non-negotiable rules
 
