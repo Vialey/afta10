@@ -139,7 +139,9 @@ Ask the founder before adding any paid service.
    **Staff order desk. LIVE** (pull request #17): all orders, today's numbers, needs-attention list, staff cancel with reason
    (master or "Manage operations" only, logged).
    **Help centre, Terms and Privacy drafts. LIVE** (pull request #18) (marked as drafts; a lawyer must review them after
-   registration). Contact address: support@afta10.com (`src/lib/site.ts`); the founder must set up that inbox.
+   registration). Contact address: support@afta10.com (`src/lib/site.ts`). It forwards to the founder's own inbox through
+   ImprovMX (free plan, set up Dec 26, 2026): the domain has MX `mx1`/`mx2.improvmx.com` and an SPF TXT record on the root.
+   Resend's sending records (`send`, `rsend`, `resend._domainkey`, `_dmarc`) are separate; don't remove either set.
    That completes the agreed "practical operations" list. Real payments, ID checks, vendor tax numbers and
    Google sign-in wait until the business is registered and the founder has met the tax office, police and bank.
 6. Vendor ID check before approval, using the `KycProvider` interface. **On hold** (founder, Dec 25, 2026).
