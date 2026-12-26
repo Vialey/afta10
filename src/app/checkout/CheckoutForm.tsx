@@ -84,6 +84,7 @@ export function CheckoutForm({ addresses }: { addresses: Address[] }) {
           {quote.orders.map((o) => (
             <div key={o.vendorId} className="border-t border-line py-3 first:border-t-0 first:pt-0">
               <b>{o.vendorName}</b>
+              {o.problem && <p role="alert" className="my-1 rounded-lg bg-red-50 p-2 text-sm text-red-800">{o.problem}</p>}
               {o.lines.map((l) => (
                 <div key={l.productId} className="flex justify-between text-sm">
                   <span>{l.qty} × {l.name}</span>
