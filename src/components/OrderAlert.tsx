@@ -13,8 +13,9 @@ const REMIND_SECONDS = 30;
 const SOUND_KEY = "afta10-order-sound";
 
 type Sound = "on" | "off" | null;
-const Ctx = createContext<{ waiting: number; sound: Sound; enableSound: () => void; mute: () => void }>({
+const Ctx = createContext<{ waiting: number; chats: string[]; sound: Sound; enableSound: () => void; mute: () => void }>({
   waiting: 0,
+  chats: [],
   sound: null,
   enableSound: () => {},
   mute: () => {},
@@ -41,6 +42,8 @@ export function OrderAlertProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const [waiting, setWaiting] = useState<string[]>([]);
+  const [chats, setChats] = useState<string[]>([]);
+  const knownChats = useRef<Set<string> | null>(null);
   const [sound, setSound] = useState<Sound>(null);
   const known = useRef<Set<string> | null>(null);
   const audio = useRef<AudioContext | null>(null);
@@ -77,12 +80,19 @@ export function OrderAlertProvider({ children }: { children: ReactNode }) {
       try {
         const r = await fetch("/api/vendor/waiting-orders", { cache: "no-store" });
         if (!r.ok || !live) return;
-        const ids: string[] = (await r.json()).waiting ?? [];
+        const data = await r.json();
+        const ids: string[] = data.waiting ?? [];
+        const chatIds: string[] = data.unreadChats ?? [];
         const before = known.current;
+        const beforeChats = knownChats.current;
         known.current = new Set(ids);
+        knownChats.current = new Set(chatIds);
         setWaiting(ids);
+        setChats(chatIds);
         // The first check only learns what is already waiting; later checks alert on anything new.
-        if (before && ids.some((id) => !before.has(id))) {
+        const newOrder = before && ids.some((id) => !before.has(id));
+        const newChat = beforeChats && chatIds.some((id) => !beforeChats.has(id));
+        if (newOrder || newChat) {
           play();
           navigator.vibrate?.([300, 150, 300]);
           if (pathname.startsWith("/vendor-account/orders")) router.refresh();
@@ -124,7 +134,7 @@ export function OrderAlertProvider({ children }: { children: ReactNode }) {
     };
   }, [waiting.length]);
 
-  return <Ctx.Provider value={{ waiting: waiting.length, sound, enableSound, mute }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ waiting: waiting.length, chats, sound, enableSound, mute }}>{children}</Ctx.Provider>;
 }
 
 /** "Orders" in the vendor menu, with the number of orders waiting. */
@@ -144,10 +154,17 @@ export function OrdersNavLink({ className }: { className: string }) {
 
 /** The bar under the vendor menu: orders waiting, and the sound switch. */
 export function OrderAlertBar() {
-  const { waiting, sound, enableSound, mute } = useContext(Ctx);
+  const { waiting, chats, sound, enableSound, mute } = useContext(Ctx);
   const pathname = usePathname();
+  const chatNote = chats.length > 0 && (
+    <p role="status" className="flex w-full flex-wrap items-center gap-3 rounded-xl bg-cream p-3 font-semibold text-night">
+      <span aria-hidden>💬</span> New message{chats.length > 1 ? "s" : ""} on order{chats.length > 1 ? "s" : ""} {chats.map((id) => `#${id.slice(0, 6).toUpperCase()}`).join(", ")}.
+      {!pathname.startsWith("/vendor-account/orders") && <Link href="/vendor-account/orders" className="underline">Open orders</Link>}
+    </p>
+  );
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      {chatNote}
       {waiting > 0 ? (
         <p role="status" className="flex flex-1 flex-wrap items-center gap-3 rounded-xl bg-sun p-3 font-semibold text-night">
           <span aria-hidden>🔔</span> {waiting === 1 ? "A new order is" : `${waiting} new orders are`} waiting for you to accept.

@@ -34,3 +34,15 @@ export const VENDOR_REASONS = ["Item sold out", "Too busy right now", "Closing s
 
 /** Order statuses that are still in progress. */
 export const OPEN_STATUSES: FlowStatus[] = ["placed", "accepted", "ready"];
+
+/** Order chat stays open while the order is in progress and for this long after it finishes. */
+export const CHAT_OPEN_HOURS_AFTER = 24;
+export const MAX_MESSAGE_LENGTH = 500;
+export const MAX_MESSAGES_PER_MINUTE = 10;
+
+/** True once the order finished (completed or cancelled) more than 24 hours ago. */
+export function chatLocked(o: { status: FlowStatus; completedAt: Date | null; cancelledAt: Date | null }, now: Date) {
+  const finished = o.status === "completed" ? o.completedAt : o.status === "cancelled" || o.status === "refunded" ? o.cancelledAt : null;
+  if (!finished) return false;
+  return now.getTime() >= finished.getTime() + CHAT_OPEN_HOURS_AFTER * 3_600_000;
+}

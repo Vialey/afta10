@@ -7,6 +7,7 @@ import { addresses, db, orderItems, orders, products, users, vendorProfiles, typ
 import { newOrderEmail, orderUpdateEmail } from "@/lib/emails";
 import { siteUrl } from "@/lib/env";
 import { ACCEPT_WINDOW_MINUTES, MAX_HANDOFF_ATTEMPTS, OPEN_STATUSES, VENDOR_REASONS, shopperCanCancel, vendorMove, type VendorAction } from "@/lib/orderFlow";
+import { unreadCounts } from "@/lib/chat";
 import { cleanBasket, priceBasket, type PricedProduct, type Quote } from "@/lib/pricing";
 import { availability, shopSettings } from "@/lib/shopHours";
 import { emailProvider, EmailSendError } from "@/lib/providers/email";
@@ -215,6 +216,7 @@ export async function vendorOrders(vendorId: string, now = new Date()) {
   const open = rows.filter((r) => OPEN_STATUSES.includes(r.order.status));
   const finished = rows.filter((r) => !OPEN_STATUSES.includes(r.order.status)).slice(0, 20);
   const shown = [...open, ...finished];
+  const unread = await unreadCounts("vendor", shown.map((r) => r.order.id));
   const items = shown.length ? await db.select().from(orderItems).where(inArray(orderItems.orderId, shown.map((r) => r.order.id))).all() : [];
   const view = ({ order: o, shopperName }: (typeof rows)[number]) => {
     const showAddress = o.fulfilment === "delivery" && (o.status === "accepted" || o.status === "ready");
@@ -230,6 +232,7 @@ export async function vendorOrders(vendorId: string, now = new Date()) {
       cancelReason: o.cancelReason,
       cancelledBy: o.cancelledBy,
       handoffLocked: o.handoffAttempts >= MAX_HANDOFF_ATTEMPTS,
+      unread: unread.get(o.id) ?? 0,
       items: items.filter((i) => i.orderId === o.id).map(({ name, qty, priceCents }) => ({ name, qty, priceCents })),
     };
   };

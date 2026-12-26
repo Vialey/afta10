@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireCustomer } from "@/lib/customer";
 import { formatEC } from "@/lib/money";
 import { customerOrders } from "@/lib/orders";
+import { unreadCounts } from "@/lib/chat";
 import { SHOPPER_STATUS, shortOrderNo, TONE_CLASS } from "@/lib/orderStatus";
 import { ClearCart } from "./ClearCart";
 
@@ -13,6 +14,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   const user = await requireCustomer();
   const { placed } = await searchParams;
   const list = await customerOrders(user.id);
+  const unread = await unreadCounts("customer", list.map((r) => r.order.id));
   const justPlaced = placed ? list.filter((r) => r.order.checkoutId === placed) : [];
 
   return (
@@ -40,6 +42,11 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                   <b>Order #{shortOrderNo(o.id)}</b> · {vendorName}
                   <span className="block text-sm text-mute">{when(o.placedAt)} · {o.fulfilment === "delivery" ? "Delivery" : "Pickup"}</span>
                 </span>
+                {unread.get(o.id) ? (
+                  <span className="rounded-full bg-sun px-3 py-1 text-sm font-bold text-night">
+                    {unread.get(o.id)} new message{unread.get(o.id) === 1 ? "" : "s"}
+                  </span>
+                ) : null}
                 <span className={`rounded-full px-3 py-1 text-sm font-semibold ${TONE_CLASS[s.tone]}`}>{s.label}</span>
                 <b className="whitespace-nowrap">{formatEC(o.totalCents)}</b>
               </Link>
