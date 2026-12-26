@@ -261,3 +261,16 @@ export async function customerOrder(customerId: string, orderId: string) {
   const items = await db.select().from(orderItems).where(eq(orderItems.orderId, orderId)).all();
   return { ...row, items };
 }
+
+/** New orders waiting for this shop to accept, newest first (ids only): what the order alert checks every few seconds. */
+export async function waitingOrderIds(vendorId: string, now = new Date()) {
+  await expireStaleOrders(now);
+  const rows = await db
+    .select({ id: orders.id })
+    .from(orders)
+    .where(and(eq(orders.vendorId, vendorId), eq(orders.status, "placed")))
+    .orderBy(desc(orders.placedAt))
+    .limit(50)
+    .all();
+  return rows.map((r) => r.id);
+}
