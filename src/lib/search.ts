@@ -65,7 +65,15 @@ export function expandQuery(q: string): string[] {
 export function scoreItem(item: Item, q: string): number {
   const vendor = getVendor(item.vendorId);
   const category = CATEGORIES.find((c) => c.slug === item.category);
-  const haystack = words([item.name, vendor?.name, category?.name, item.tags.join(" ")].join(" "));
+  return scoreText([item.name, vendor?.name, category?.name, item.tags.join(" ")], q);
+}
+
+/**
+ * Scores any listing's text against a search: exact word 3, word starting with it 2, one typo 1 (words over 3 letters).
+ * Local words are swapped first (SYNONYMS). 0 = no match: every search word must match something.
+ */
+export function scoreText(fields: (string | null | undefined)[], q: string): number {
+  const haystack = words(fields.filter(Boolean).join(" "));
   let total = 0;
   for (const term of expandQuery(q)) {
     let best = 0;

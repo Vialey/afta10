@@ -32,6 +32,30 @@ function useMe(): Me {
   return me;
 }
 
+type RealSuggestions = { products: string[]; shops: { id: string; name: string; open: boolean }[] };
+const NO_SUGGESTIONS: RealSuggestions = { products: [], shops: [] };
+
+/** Real shops' product and shop names for what's being typed, asked from the server after a short pause. */
+function useRealSuggestions(q: string): RealSuggestions {
+  const [result, setResult] = useState<{ q: string; data: RealSuggestions }>({ q: "", data: NO_SUGGESTIONS });
+  const query = q.trim();
+  useEffect(() => {
+    if (query.length < 2) return;
+    let live = true;
+    const t = setTimeout(() => {
+      fetch(`/api/suggest?q=${encodeURIComponent(query)}`, { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : NO_SUGGESTIONS))
+        .then((data: RealSuggestions) => live && setResult({ q: query, data }))
+        .catch(() => {});
+    }, 200);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [query]);
+  return result.q === query ? result.data : NO_SUGGESTIONS;
+}
+
 export function Header() {
   const me = useMe();
   const router = useRouter();
@@ -44,8 +68,11 @@ export function Header() {
   const count = state.basket.reduce((n, l) => n + l.qty, 0);
 
   const s = suggest(q);
+  const real = useRealSuggestions(q);
+  const productNames = [...new Set([...real.products, ...s.products])].slice(0, 6);
   const options: Option[] = [
-    ...s.products.map((p) => ({ label: p, href: `/search?q=${encodeURIComponent(p)}`, group: "Products" })),
+    ...productNames.map((p) => ({ label: p, href: `/search?q=${encodeURIComponent(p)}`, group: "Products" })),
+    ...real.shops.map((v) => ({ label: v.name, href: `/store/${v.id}`, group: "Vendors", badge: (v.open ? "Open" : "Closed") as Option["badge"] })),
     ...s.vendors.map((v) => ({
       label: v.name,
       href: `/vendor/${v.id}`,

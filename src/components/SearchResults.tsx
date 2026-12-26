@@ -6,6 +6,7 @@ import { formatEC } from "@/lib/money";
 import { searchItems, type SortKey } from "@/lib/search";
 import type { CategorySlug } from "@/lib/types";
 import { useNow, useStore } from "@/store/AppStore";
+import type { LiveCard } from "./LiveResults";
 import { ProductCard } from "./ProductCard";
 
 const SORTS: [SortKey, string][] = [
@@ -16,18 +17,28 @@ const SORTS: [SortKey, string][] = [
   ["fastest", "Fastest"],
 ];
 
-export function SearchResults({ q = "", category = null }: { q?: string; category?: CategorySlug | null }) {
+/** The price slider's top step means "any price" (real shops can charge more than EC$60). */
+const ANY_PRICE = 60;
+
+export function SearchResults({ q = "", category = null, live = [] }: { q?: string; category?: CategorySlug | null; live?: LiveCard[] }) {
   const now = useNow();
   const { state, patch, logSearch } = useStore();
   const [sort, setSort] = useState<SortKey>("relevance");
-  const [maxPrice, setMaxPrice] = useState(60);
+  const [maxPrice, setMaxPrice] = useState(ANY_PRICE);
   const at = now ?? new Date();
-  const results = searchItems({ q, category, openOnly: state.openOnly, maxPriceCents: maxPrice * 100, sort, at });
+  const maxCents = maxPrice >= ANY_PRICE ? undefined : maxPrice * 100;
+  const results = searchItems({ q, category, openOnly: state.openOnly, maxPriceCents: maxCents, sort, at });
+  // Real shops: already ranked on the server (open first, then best match); only the price sort reorders them.
+  const real = live
+    .filter((c) => !state.openOnly || c.open)
+    .filter((c) => maxCents == null || c.priceCents <= maxCents)
+    .sort((a, b) => (sort === "price" ? Number(b.open) - Number(a.open) || a.priceCents - b.priceCents : 0));
+  const total = real.length + results.length;
   const cat = category ? getCategory(category) : null;
 
   // Every search is logged; zero-result searches tell us which vendors to bring on next.
   useEffect(() => {
-    if (q && now) logSearch(q, results.length);
+    if (q && now) logSearch(q, total);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, now === null]);
 
@@ -41,7 +52,7 @@ export function SearchResults({ q = "", category = null }: { q?: string; categor
           <input type="checkbox" checked={state.openOnly} onChange={(e) => patch({ openOnly: e.target.checked })} className="h-5 w-5 accent-night" />
         </label>
         <label className="flex flex-col gap-2">
-          <span className="font-semibold">Max price: {formatEC(maxPrice * 100)}</span>
+          <span className="font-semibold">Max price: {maxPrice >= ANY_PRICE ? "any" : formatEC(maxPrice * 100)}</span>
           <input type="range" min={5} max={60} step={5} value={maxPrice} onChange={(e) => setMaxPrice(Number(e.target.value))} className="accent-night" />
         </label>
         <label className="flex flex-col gap-2">
@@ -60,17 +71,34 @@ export function SearchResults({ q = "", category = null }: { q?: string; categor
         <div className="mb-4">
           <h1 className="text-3xl font-extrabold">{title}</h1>
           <p className="mt-1 text-sm text-mute">
-            {results.length} result{results.length === 1 ? "" : "s"}
+            {total} result{total === 1 ? "" : "s"}
             {state.openOnly ? " · open now only" : ""} · open vendors first, then {sort === "relevance" ? "best match" : SORTS.find((s) => s[0] === sort)![1].toLowerCase()}
           </p>
         </div>
-        {results.length ? (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-4">
-            {results.map((item) => (
-              <ProductCard key={item.id} item={item} />
-            ))}
+        {real.length > 0 && (
+          <div className="mb-8">
+            <h2 className="mb-3 text-xl font-bold">From Afta 10 shops</h2>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-4">
+              {real.map((c) => (
+                <div key={c.key} className="flex">
+                  {c.node}
+                </div>
+              ))}
+            </div>
           </div>
-        ) : (
+        )}
+        {results.length > 0 && (
+          <div>
+            {real.length > 0 && <h2 className="mb-1 text-xl font-bold">Example shops</h2>}
+            {real.length > 0 && <p className="mb-3 text-sm text-mute">Examples to show how Afta 10 works; they can&apos;t be ordered from.</p>}
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-4">
+              {results.map((item) => (
+                <ProductCard key={item.id} item={item} />
+              ))}
+            </div>
+          </div>
+        )}
+        {total === 0 && (
           <div className="rounded-xl border border-dashed border-line bg-white p-8 text-center">
             <h2 className="mb-2 text-xl font-bold">No matches{state.openOnly ? " open right now" : ""}</h2>
             <p className="text-mute">

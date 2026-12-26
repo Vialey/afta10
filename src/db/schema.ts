@@ -249,3 +249,18 @@ export type User = typeof users.$inferSelect;
 export type VendorProfile = typeof vendorProfiles.$inferSelect;
 export type Product = typeof products.$inferSelect;
 export type Order = typeof orders.$inferSelect;
+
+/**
+ * Searches that found nothing in real shops, one row per normalised search (lowercase, single spaces).
+ * Only the words and times are kept, never who searched. Staff see them at /admin/searches.
+ */
+export const searchMisses = sqliteTable(
+  "search_misses",
+  {
+    query: text("query").primaryKey(),
+    count: integer("count").notNull().default(1),
+    firstAt: integer("first_at", { mode: "timestamp_ms" }).notNull(),
+    lastAt: integer("last_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (t) => [index("search_misses_last_idx").on(t.lastAt)],
+);

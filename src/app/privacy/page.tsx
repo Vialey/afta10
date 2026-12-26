@@ -22,6 +22,7 @@ export default function PrivacyPage() {
               </p>
               <p>
                 <b>Everyone:</b> sign-in records (so you stay signed in, and to stop break-ins) and a record of actions Afta 10 staff take on accounts and orders.
+                Searches that find nothing in real shops are counted (only the words and the time, never who searched), so we know which shops to bring on.
               </p>
               <p>
                 <b>We never keep card numbers.</b> Passwords are stored scrambled (hashed), so nobody at Afta 10 can read them.

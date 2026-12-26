@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
+import { liveCards } from "@/components/LiveResults";
 import { SearchResults } from "@/components/SearchResults";
-import { CATEGORIES, getCategory } from "@/lib/data";
+import { getCategory } from "@/lib/data";
+import { searchLive } from "@/lib/liveSearch";
 
-export function generateStaticParams() {
-  return CATEGORIES.map((c) => ({ slug: c.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -15,5 +15,6 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
   const { slug } = await params;
   const category = getCategory(slug);
   if (!category) notFound();
-  return <SearchResults key={slug} category={category.slug} />;
+  const live = await searchLive({ category: category.slug }).catch(() => []);
+  return <SearchResults key={slug} category={category.slug} live={liveCards(live)} />;
 }
