@@ -50,6 +50,12 @@ Two layers live side by side:
   first name only; the delivery address only while the order is accepted or ready. Emails (`src/lib/emails.ts`, order number
   only): new order to the shop; accepted / ready / cancelled to the shopper. Links use `siteUrl()`. Pages refresh themselves
   (`AutoRefresh`). Completed orders count in the vendor sales dashboard.
+- **Shop hours and options** (`src/lib/shopHours.ts`, tested): vendors set their own hours at `/vendor-account/hours`
+  ("open 24 hours" or per day, closing after midnight allowed), delivery and/or pickup, and a "Pause orders" switch (also on
+  the Orders tab). Stored on `vendor_profiles` (`hours` JSON, `offers_delivery`, `offers_pickup`, `paused`, `hours_set_at`).
+  Shops that never set hours stay "open 24 hours, delivery and pickup" with a reminder. Store pages and the home shelf show
+  the status; closed or paused shops can't be added to the cart, and `priceBasket` blocks checkout for a closed shop or an
+  option it doesn't offer (checked again by `placeOrders`). Real shops use the real time, never the demo clock.
 - Public vendor store: `/store/[id]` (only approved + active). Home page shows a shelf of approved vendors' products.
 - **Master and staff** (`/admin/...`): accounts list with approve / reject / block / unblock / remove / restore, staff
   management (master only), activity log (`audit_log`). Rules in `src/lib/auth/permissions.ts` (tested).
@@ -94,7 +100,7 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 - Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS 4. Customer site, vendor dashboard and admin live in one app.
 - Drizzle ORM + libsql (SQLite locally). Own session-based auth (no Auth.js yet); Google sign-in for customers still to add.
 - Planned: Meilisearch behind a `SearchService` interface; SMS phone verification; real email, payment and ID-check providers.
-- Tests: Vitest (`npm test`) for logic in `src/lib` (94 tests). Add Playwright for the main flows.
+- Tests: Vitest (`npm test`) for logic in `src/lib` (100 tests). Add Playwright for the main flows.
 
 ## Non-negotiable rules
 

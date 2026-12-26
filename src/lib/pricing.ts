@@ -22,6 +22,10 @@ export interface PricedProduct {
   vendorId: string;
   vendorName: string;
   available: boolean;
+  /** Whether the shop can take an order now (open hours, not paused), its status text, and what it offers. */
+  shopOpen: boolean;
+  shopLabel: string;
+  offers: Fulfilment[];
 }
 
 export interface VendorQuote {
@@ -32,6 +36,8 @@ export interface VendorQuote {
   deliveryFeeCents: number;
   serviceFeeCents: number;
   totalCents: number;
+  /** Why this shop's order can't be placed right now (closed, paused, no delivery…), or null. */
+  problem: string | null;
 }
 
 export interface Quote {
@@ -68,7 +74,14 @@ export function priceBasket(lines: BasketLine[], products: Map<string, PricedPro
       unavailable.push({ productId: line.productId, name: p?.name ?? null });
       continue;
     }
-    const q = byVendor.get(p.vendorId) ?? { vendorId: p.vendorId, vendorName: p.vendorName, lines: [], subtotalCents: 0, deliveryFeeCents: 0, serviceFeeCents: 0, totalCents: 0 };
+    const shopProblem = !p.shopOpen
+      ? p.shopLabel
+      : !p.offers.includes(fulfilment)
+        ? fulfilment === "delivery"
+          ? "This shop doesn't deliver: choose pickup, or remove its items."
+          : "This shop doesn't do pickup: choose delivery, or remove its items."
+        : null;
+    const q = byVendor.get(p.vendorId) ?? { vendorId: p.vendorId, vendorName: p.vendorName, lines: [], subtotalCents: 0, deliveryFeeCents: 0, serviceFeeCents: 0, totalCents: 0, problem: shopProblem };
     q.lines.push({ productId: p.id, name: p.name, qty: line.qty, priceCents: p.priceCents });
     q.subtotalCents += p.priceCents * line.qty;
     byVendor.set(p.vendorId, q);
@@ -79,6 +92,12 @@ export function priceBasket(lines: BasketLine[], products: Map<string, PricedPro
     const serviceFeeCents = Math.round(q.subtotalCents * SERVICE_FEE_RATE);
     return { ...q, deliveryFeeCents, serviceFeeCents, totalCents: q.subtotalCents + deliveryFeeCents + serviceFeeCents };
   });
-  const problem = orders.length > MAX_VENDORS ? `You can order from up to ${MAX_VENDORS} shops at once. Remove items from some shops first.` : null;
+  const shopIssue = orders.find((o) => o.problem);
+  const problem =
+    orders.length > MAX_VENDORS
+      ? `You can order from up to ${MAX_VENDORS} shops at once. Remove items from some shops first.`
+      : shopIssue
+        ? `${shopIssue.vendorName}: ${shopIssue.problem}`
+        : null;
   return { orders, unavailable, totalCents: orders.reduce((s, o) => s + o.totalCents, 0), problem };
 }

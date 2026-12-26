@@ -59,6 +59,17 @@ export const vendorProfiles = sqliteTable("vendor_profiles", {
   storeColor: text("store_color").notNull().default("night"),
   logoPath: text("logo_path"),
   approval: text("approval", { enum: ["pending", "approved", "rejected"] }).notNull().default("pending"),
+  /**
+   * Opening hours as JSON: "always" (24 hours), or 7 entries Sunday→Saturday, each null (closed) or {open, close} in minutes
+   * after midnight, St. Vincent time. close may be above 1440 when the shop closes after midnight. See src/lib/shopHours.ts.
+   */
+  hours: text("hours").notNull().default('"always"'),
+  /** When the vendor last saved their hours; null means they never set them (we remind them). */
+  hoursSetAt: integer("hours_set_at", { mode: "timestamp_ms" }),
+  offersDelivery: integer("offers_delivery", { mode: "boolean" }).notNull().default(true),
+  offersPickup: integer("offers_pickup", { mode: "boolean" }).notNull().default(true),
+  /** "Pause orders": the shop is visible but takes no new orders until switched back on. */
+  paused: integer("paused", { mode: "boolean" }).notNull().default(false),
   createdAt: createdAt(),
 });
 

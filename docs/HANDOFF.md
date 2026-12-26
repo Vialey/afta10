@@ -124,12 +124,17 @@ Ask the founder before adding any paid service.
      Known gaps: real vendors have no opening hours or delivery options yet (all treated as open, delivery and pickup both
      offered, the vendor delivers); delivery fee has no distance part (no map pins yet); Plus isn't applied to real orders.
      Open question for the founder: for pickup, should the shop's street address be shown to the shopper once the shop accepts?
-   - **Stage 3, shops handle orders. BUILT** in pull request #13: vendor Orders tab (accept, decline with a reason, ready,
+   - **Stage 3, shops handle orders. LIVE** (pull request #13, Dec 25, 2026): vendor Orders tab (accept, decline with a reason, ready,
      complete with the shopper's hand-off code, cancel with a reason), auto-cancel after 15 minutes, shopper progress steps and
      cancel-before-accept, emails at each step, pages update themselves, completed orders in the sales dashboard. The old demo
      order desk now leads to the Orders tab.
      Known gaps: no sound alert or text message for new orders (email only, and only when the shop checks); per-order chat;
      staff can't see or help with orders yet; no refunds (nothing to refund while payments are pretend).
+5b. **Shop hours and delivery choices. BUILT** in pull request #14 (approved Dec 26, 2026): vendors decide their own hours
+   (founder: "business owners can decide their hours"), delivery and/or pickup, and can pause orders; closed or paused shops
+   can't take orders. Next "practical operations" steps the founder agreed (Dec 26): new-order alert (sound and tab),
+   per-order chat, staff order desk, plain-language help/terms/privacy drafts. Real payments, ID checks, vendor tax numbers and
+   Google sign-in wait until the business is registered and the founder has met the tax office, police and bank.
 6. Vendor ID check before approval, using the `KycProvider` interface. **On hold** (founder, Dec 25, 2026).
 
 ## Commands

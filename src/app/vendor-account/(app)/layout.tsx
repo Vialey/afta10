@@ -9,6 +9,7 @@ const NAV = [
   ["/vendor-account/orders", "Orders"],
   ["/vendor-account", "Sales dashboard"],
   ["/vendor-account/products", "Products"],
+  ["/vendor-account/hours", "Hours & delivery"],
   ["/vendor-account/store", "Store look"],
   ["/vendor-account/password", "Password"],
 ] as const;
@@ -49,6 +50,12 @@ export default async function VendorAccountLayout({ children }: { children: Reac
           {profile.approval === "pending"
             ? "Your store is waiting for approval by the Afta 10 team. You can add products now; customers will see them once you're approved."
             : "Your store was not approved. Contact Afta 10 support for details."}
+        </p>
+      )}
+      {profile.approval === "approved" && !profile.hoursSetAt && (
+        <p role="status" className="mb-6 rounded-xl border border-sun bg-cream p-4">
+          Your store shows as <b>open 24 hours with delivery and pickup</b> until you set your own.{" "}
+          <Link href="/vendor-account/hours" className="font-semibold underline">Set your hours</Link>
         </p>
       )}
       {children}

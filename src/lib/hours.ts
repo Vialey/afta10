@@ -18,7 +18,8 @@ export function localParts(at: Date): { day: number; minutes: number } {
   return { day: DAYS.indexOf(get("weekday")), minutes: Number(get("hour")) * 60 + Number(get("minute")) };
 }
 
-export function isOpenAt(vendor: Vendor, at: Date): boolean {
+/** Works for sample shops and real shops: only the opening hours are needed. */
+export function isOpenAt(vendor: Pick<Vendor, "hours">, at: Date): boolean {
   if (vendor.hours === "always") return true;
   const { day, minutes } = localParts(at);
   const today = vendor.hours[day];
@@ -37,7 +38,7 @@ export function formatMinutes(m: number): string {
   return `${hh % 12 || 12}${mm ? ":" + String(mm).padStart(2, "0") : ""} ${hh < 12 ? "a.m." : "p.m."}`;
 }
 
-export function statusLabel(vendor: Vendor, at: Date): string {
+export function statusLabel(vendor: Pick<Vendor, "hours">, at: Date): string {
   if (vendor.hours === "always") return "Open 24 hours";
   const { day, minutes } = localParts(at);
   if (isOpenAt(vendor, at)) {

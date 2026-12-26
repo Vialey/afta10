@@ -45,6 +45,7 @@ export default function CartPage() {
             <h2 className="mb-2 text-lg font-bold">
               <Link href={`/store/${o.vendorId}`} className="hover:underline">{o.vendorName}</Link>
             </h2>
+            {o.problem && <p role="alert" className="mb-2 rounded-lg bg-red-50 p-3 text-sm text-red-800">{o.problem}</p>}
             {o.lines.map((l) => (
               <div key={l.productId} className="flex items-center gap-3 border-t border-line py-3">
                 <span className="flex-1">{l.name}<span className="block text-sm text-mute">{formatEC(l.priceCents)} each</span></span>

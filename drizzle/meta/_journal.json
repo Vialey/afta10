@@ -43,6 +43,13 @@
       "when": 1798240769089,
       "tag": "0005_order_steps",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798299434423,
+      "tag": "0006_shop_hours",
+      "breakpoints": true
     }
   ]
 }

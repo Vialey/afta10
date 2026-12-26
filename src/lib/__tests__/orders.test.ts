@@ -166,3 +166,25 @@ describe("order steps", () => {
     expect(await ordersMod.shopperCancel(second.me, second.order.id, now)).toMatchObject({ error: expect.stringMatching(/already accepted/) });
   });
 });
+
+describe("shop hours and options", () => {
+  it("refuses orders while a shop is paused or closed, or for an option it doesn't offer", async () => {
+    const { eq } = await import("drizzle-orm");
+    const [v, me] = [await shop(), await person("customer")];
+    const p = await product(v.id, 1000);
+    const lines = [{ productId: p, qty: 1 }];
+    const set = (values: Record<string, unknown>) => db.db.update(db.vendorProfiles).set(values).where(eq(db.vendorProfiles.userId, v.id));
+    const tryOrder = async (fulfilment: "delivery" | "pickup") => {
+      const { totalCents } = await ordersMod.quoteBasket(lines, fulfilment, evening);
+      return ordersMod.placeOrders(me, { lines, fulfilment, expectedTotalCents: totalCents }, evening);
+    };
+
+    await set({ paused: true });
+    expect(await tryOrder("pickup")).toMatchObject({ error: expect.stringMatching(/Not taking orders right now/) });
+    await set({ paused: false, hours: JSON.stringify(Array(7).fill({ open: 6 * 60, close: 18 * 60 })) }); // 6 a.m.–6 p.m.; "evening" is 10 p.m.
+    expect(await tryOrder("pickup")).toMatchObject({ error: expect.stringMatching(/Closed · opens 6 a\.m\./) });
+    await set({ hours: '"always"', offersDelivery: false });
+    expect(await tryOrder("delivery")).toMatchObject({ error: expect.stringMatching(/doesn't deliver/) });
+    expect(await tryOrder("pickup")).toHaveProperty("ok", true);
+  });
+});

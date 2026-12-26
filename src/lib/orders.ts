@@ -8,6 +8,7 @@ import { newOrderEmail, orderUpdateEmail } from "@/lib/emails";
 import { siteUrl } from "@/lib/env";
 import { ACCEPT_WINDOW_MINUTES, MAX_HANDOFF_ATTEMPTS, OPEN_STATUSES, VENDOR_REASONS, shopperCanCancel, vendorMove, type VendorAction } from "@/lib/orderFlow";
 import { cleanBasket, priceBasket, type PricedProduct, type Quote } from "@/lib/pricing";
+import { availability, shopSettings } from "@/lib/shopHours";
 import { emailProvider, EmailSendError } from "@/lib/providers/email";
 import type { Fulfilment } from "@/lib/types";
 
@@ -22,26 +23,39 @@ async function notify(userId: string, message: { subject: string; text: string; 
 }
 
 /** Current details of the products in a basket. Products from stores that aren't approved and active count as unavailable. */
-async function loadProducts(ids: string[]): Promise<Map<string, PricedProduct>> {
+async function loadProducts(ids: string[], at: Date): Promise<Map<string, PricedProduct>> {
   if (!ids.length) return new Map();
   const rows = await db
-    .select({ product: products, vendorName: vendorProfiles.businessName, approval: vendorProfiles.approval, status: users.status })
+    .select({ product: products, profile: vendorProfiles, status: users.status })
     .from(products)
     .innerJoin(vendorProfiles, eq(vendorProfiles.userId, products.vendorId))
     .innerJoin(users, eq(users.id, products.vendorId))
     .where(inArray(products.id, ids))
     .all();
   return new Map(
-    rows.map(({ product: p, vendorName, approval, status }) => [
-      p.id,
-      { id: p.id, name: p.name, priceCents: p.priceCents, vendorId: p.vendorId, vendorName, available: !p.archived && p.inStock && approval === "approved" && status === "active" },
-    ]),
+    rows.map(({ product: p, profile, status }) => {
+      const shop = availability(shopSettings(profile), at);
+      return [
+        p.id,
+        {
+          id: p.id,
+          name: p.name,
+          priceCents: p.priceCents,
+          vendorId: p.vendorId,
+          vendorName: profile.businessName,
+          available: !p.archived && p.inStock && profile.approval === "approved" && status === "active",
+          shopOpen: shop.open,
+          shopLabel: shop.label,
+          offers: shop.offers,
+        },
+      ];
+    }),
   );
 }
 
 export async function quoteBasket(rawLines: unknown, fulfilment: Fulfilment, at = new Date()): Promise<Quote> {
   const lines = cleanBasket(rawLines);
-  return priceBasket(lines, await loadProducts(lines.map((l) => l.productId)), fulfilment, at);
+  return priceBasket(lines, await loadProducts(lines.map((l) => l.productId), at), fulfilment, at);
 }
 
 export type PlaceResult = { ok: true; checkoutId: string; orderIds: string[] } | { error: string; quote?: Quote };

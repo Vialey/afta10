@@ -5,6 +5,7 @@ import { ProductTile } from "@/components/ProductTile";
 import { db, products, users, vendorProfiles } from "@/db";
 import { currentUser } from "@/lib/auth/session";
 import { swatch } from "@/lib/palette";
+import { availability, offersLabel, shopSettings } from "@/lib/shopHours";
 
 // A vendor's public store. Shows business name, area and products only — no street address,
 // email, phone or legal name (all contact stays inside Afta 10).
@@ -30,6 +31,7 @@ export default async function StorePage({ params }: { params: Promise<{ id: stri
     .where(and(eq(products.vendorId, id), eq(products.archived, false)))
     .all();
   const s = swatch(row.profile.storeColor);
+  const shop = availability(shopSettings(row.profile), new Date());
 
   return (
     <div>
@@ -46,6 +48,10 @@ export default async function StorePage({ params }: { params: Promise<{ id: stri
         <div>
           <h1 className="text-3xl font-extrabold sm:text-4xl">{row.profile.businessName}</h1>
           <p className="text-white/80">{row.profile.area} · on Afta 10</p>
+          <p className="mt-2 flex flex-wrap gap-2 text-sm font-semibold">
+            <span className={`rounded-full px-3 py-1 ${shop.open ? "bg-ok-bg text-ok" : "bg-white text-night"}`}>{shop.label}</span>
+            <span className="rounded-full bg-white/15 px-3 py-1">{offersLabel(shop.offers)}</span>
+          </p>
         </div>
       </section>
       {list.length === 0 ? (
@@ -54,7 +60,7 @@ export default async function StorePage({ params }: { params: Promise<{ id: stri
         <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
           {list.map((p) => (
             <ProductTile key={p.id} product={p} storeColor={row.profile.storeColor}>
-              {live && <AddToCart productId={p.id} name={p.name} disabled={!p.inStock} />}
+              {live && <AddToCart productId={p.id} name={p.name} disabled={!p.inStock} closed={!shop.open} />}
             </ProductTile>
           ))}
         </div>
