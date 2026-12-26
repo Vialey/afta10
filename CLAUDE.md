@@ -101,7 +101,7 @@ Two layers live side by side:
 
 **Still browser-only demo (localStorage, `src/store/AppStore.tsx`):** the sample shops and shelves built on `src/lib/data.ts`
 (shown as examples), demo clock. `/vendor-dashboard` now redirects to the vendor Orders tab. `/admin/demo` still shows
-the old demo's searches and chats. Per-order chat (`OrderChat`, `filterMessage`) is not wired to real orders yet.
+the old demo's searches and chats.
 
 ## Reference material
 
