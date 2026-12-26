@@ -111,8 +111,10 @@ export default function VendorSignup() {
             className="mt-1 h-5 w-5 accent-night"
           />
           <span>
-            I agree to the Afta 10 vendor terms, including keeping all customer
-            contact inside Afta 10.
+            I agree to the Afta 10{" "}
+            <Link href="/terms" target="_blank" className="underline">terms of use</Link> (including the rules for shops and keeping all customer contact inside
+            Afta 10) and have read the{" "}
+            <Link href="/privacy" target="_blank" className="underline">privacy notice</Link>.
           </span>
         </label>
         {e.agree && <p className="mb-3 text-sm text-red-700">{e.agree}</p>}

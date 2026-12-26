@@ -20,7 +20,11 @@ export default function CustomerSignup() {
         <Field label="Password again" name="confirm" type="password" autoComplete="new-password" error={e.confirm} required />
         <label className="mb-1 flex min-h-11 items-start gap-3 text-sm">
           <input type="checkbox" name="agree" className="mt-0.5 h-5 w-5 accent-night" aria-describedby={e.agree ? "agree-err" : undefined} />
-          <span>I agree to the Afta 10 terms and privacy policy (final versions coming before launch).</span>
+          <span>
+            I agree to the Afta 10{" "}
+            <Link href="/terms" target="_blank" className="underline">terms of use</Link> and have read the{" "}
+            <Link href="/privacy" target="_blank" className="underline">privacy notice</Link>.
+          </span>
         </label>
         {e.agree && <p id="agree-err" className="mb-3 text-sm text-red-700">{e.agree}</p>}
         <SubmitButton className="mt-3 w-full">Create account</SubmitButton>
