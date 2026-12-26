@@ -69,6 +69,8 @@ Two layers live side by side:
 - **Shop hours and options** (`src/lib/shopHours.ts`, tested): vendors set their own hours at `/vendor-account/hours`
   ("open 24 hours" or per day, closing after midnight allowed), delivery and/or pickup, and a "Pause orders" switch (also on
   the Orders tab). Stored on `vendor_profiles` (`hours` JSON, `offers_delivery`, `offers_pickup`, `paused`, `hours_set_at`).
+  A shop that offers pickup must write a `pickup_spot` (`checkPickupSpot`: 5–200 chars, no contact details); shoppers see it
+  only on their own accepted/ready pickup order (`pickupSpotFor`, applied in `customerOrder`), never the street address.
   Shops that never set hours stay "open 24 hours, delivery and pickup" with a reminder. Store pages and the home shelf show
   the status; closed or paused shops can't be added to the cart, and `priceBasket` blocks checkout for a closed shop or an
   option it doesn't offer (checked again by `placeOrders`). Real shops use the real time, never the demo clock.
@@ -116,7 +118,7 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 - Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS 4. Customer site, vendor dashboard and admin live in one app.
 - Drizzle ORM + libsql (SQLite locally). Own session-based auth (no Auth.js yet); Google sign-in for customers still to add.
 - Planned: Meilisearch behind a `SearchService` interface; SMS phone verification; real email, payment and ID-check providers.
-- Tests: Vitest (`npm test`) for logic in `src/lib` (113 tests). Add Playwright for the main flows.
+- Tests: Vitest (`npm test`) for logic in `src/lib` (117 tests). Add Playwright for the main flows.
 
 ## Non-negotiable rules
 

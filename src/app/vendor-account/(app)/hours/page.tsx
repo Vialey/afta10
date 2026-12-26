@@ -17,7 +17,7 @@ export default async function HoursPage() {
       <div className="mb-4">
         <PauseSwitch paused={profile.paused} />
       </div>
-      <HoursForm hours={parseHours(profile.hours)} offersDelivery={profile.offersDelivery} offersPickup={profile.offersPickup} />
+      <HoursForm hours={parseHours(profile.hours)} offersDelivery={profile.offersDelivery} offersPickup={profile.offersPickup} pickupSpot={profile.pickupSpot} />
     </div>
   );
 }

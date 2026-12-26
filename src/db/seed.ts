@@ -69,6 +69,7 @@ export async function seedDemo(db: Db, log: (line: string) => void = console.log
       addressLine: "12 Middle Street",
       area: "Kingstown",
       storeColor: "purple",
+      pickupSpot: "Front counter, Middle Street, Kingstown. Ring the bell after 10 pm.",
       approval: "approved",
     });
   }

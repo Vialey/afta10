@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import type { FormState } from "@/components/forms";
 import { db, vendorProfiles } from "@/db";
+import { checkPickupSpot } from "@/lib/orderFlow";
 import { DAY_NAMES, dayFromForm } from "@/lib/shopHours";
 import type { DayHours } from "@/lib/types";
 import { requireVerifiedVendor } from "@/lib/vendor";
@@ -18,6 +19,8 @@ export async function saveHours(_: FormState, f: FormData): Promise<FormState> {
   const offersPickup = f.get("pickup") === "on";
   const fieldErrors: Record<string, string> = {};
   if (!offersDelivery && !offersPickup) fieldErrors.offers = "Choose delivery, pickup, or both.";
+  const spot = checkPickupSpot(String(f.get("pickupSpot") ?? ""), offersPickup);
+  if ("error" in spot) fieldErrors.pickupSpot = spot.error;
 
   let hours: "always" | (DayHours | null)[] = "always";
   if (f.get("always") !== "on") {
@@ -34,7 +37,7 @@ export async function saveHours(_: FormState, f: FormData): Promise<FormState> {
   }
   if (Object.keys(fieldErrors).length) return { fieldErrors, error: "Please fix the highlighted parts." };
 
-  await db.update(vendorProfiles).set({ hours: JSON.stringify(hours), hoursSetAt: new Date(), offersDelivery, offersPickup }).where(eq(vendorProfiles.userId, vendor.id));
+  await db.update(vendorProfiles).set({ hours: JSON.stringify(hours), hoursSetAt: new Date(), offersDelivery, offersPickup, pickupSpot: "value" in spot ? spot.value : null }).where(eq(vendorProfiles.userId, vendor.id));
   refresh();
   return { notice: "Saved. Shoppers now see your hours." };
 }

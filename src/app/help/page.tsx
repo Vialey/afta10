@@ -36,7 +36,8 @@ export default function HelpPage() {
               <QA q="Why can't I order from a shop right now?">
                 <p>
                   Each shop sets its own hours, and can pause orders when it&apos;s busy. Closed or paused shops show &quot;Shop closed now&quot; and the time they open next. Some
-                  shops only do pickup or only delivery; the shop&apos;s page says which.
+                  shops only do pickup or only delivery; the shop&apos;s page says which. For pickup orders, the shop&apos;s pickup spot appears on your order page once the
+                  shop accepts.
                 </p>
               </QA>
               <QA q="Can I cancel?">
@@ -119,7 +120,8 @@ export default function HelpPage() {
               <QA q="How do I set my hours?">
                 <p>
                   In your shop account, open &quot;Hours &amp; delivery&quot;. Choose open 24 hours, or set times for each day (closing after midnight is fine), and whether you do
-                  delivery, pickup or both. Use &quot;Pause orders&quot; when you&apos;re too busy.
+                  delivery, pickup or both. If you do pickup, write a pickup spot: shoppers see it only after you accept their order, and it needn&apos;t be your home
+                  address. Use &quot;Pause orders&quot; when you&apos;re too busy.
                 </p>
               </QA>
               <QA q="How will I know about new orders?">

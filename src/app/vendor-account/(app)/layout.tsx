@@ -61,6 +61,12 @@ export default async function VendorAccountLayout({ children }: { children: Reac
           <Link href="/vendor-account/hours" className="font-semibold underline">Set your hours</Link>
         </p>
       )}
+      {profile.approval === "approved" && profile.hoursSetAt && profile.offersPickup && !profile.pickupSpot && (
+        <p role="status" className="mb-6 rounded-xl border border-sun bg-cream p-4">
+          Add a <b>pickup spot</b> so shoppers know where to collect their orders once you accept.{" "}
+          <Link href="/vendor-account/hours" className="font-semibold underline">Add pickup spot</Link>
+        </p>
+      )}
       {children}
     </OrderAlertProvider>
   );

@@ -86,7 +86,7 @@ export async function deskToday(now = new Date()) {
 export async function deskOrder(orderId: string, now = new Date()) {
   await expireStaleOrders(now);
   const row = await db
-    .select({ order: orders, shopName: vendorProfiles.businessName, shopArea: vendorProfiles.area, shopperName: users.legalName })
+    .select({ order: orders, shopName: vendorProfiles.businessName, shopArea: vendorProfiles.area, shopPickupSpot: vendorProfiles.pickupSpot, shopperName: users.legalName })
     .from(orders)
     .innerJoin(vendorProfiles, eq(vendorProfiles.userId, orders.vendorId))
     .leftJoin(users, eq(users.id, orders.customerId))
@@ -103,6 +103,7 @@ export async function deskOrder(orderId: string, now = new Date()) {
     order,
     shopName: row.shopName,
     shopArea: row.shopArea,
+    shopPickupSpot: row.shopPickupSpot,
     shopperName: row.shopperName ?? "Deleted account",
     items,
     messages: messages.map((m) => ({ id: m.id, from: m.senderRole, body: m.body, flagged: m.flagged, at: m.createdAt })),

@@ -68,6 +68,11 @@ export const vendorProfiles = sqliteTable("vendor_profiles", {
   hoursSetAt: integer("hours_set_at", { mode: "timestamp_ms" }),
   offersDelivery: integer("offers_delivery", { mode: "boolean" }).notNull().default(true),
   offersPickup: integer("offers_pickup", { mode: "boolean" }).notNull().default(true),
+  /**
+   * The shop's own pickup directions (not necessarily its street address). Shown only to a shopper whose pickup order
+   * this shop has accepted and not yet completed. See pickupSpotFor in src/lib/orderFlow.ts.
+   */
+  pickupSpot: text("pickup_spot"),
   /** "Pause orders": the shop is visible but takes no new orders until switched back on. */
   paused: integer("paused", { mode: "boolean" }).notNull().default(false),
   createdAt: createdAt(),
