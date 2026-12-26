@@ -22,7 +22,7 @@ export default async function StaffOrderPage({ params, searchParams }: { params:
   const found = await deskOrder((await params).id);
   if (!found) notFound();
   const done = (await searchParams).done === "cancelled";
-  const { order: o, shopName, shopArea, shopperName, items, messages, attention } = found;
+  const { order: o, shopName, shopArea, shopPickupSpot, shopperName, items, messages, attention } = found;
   const steps: [string, Date | null][] = [
     ["Placed", o.placedAt],
     ["Accepted", o.acceptedAt],
@@ -110,7 +110,10 @@ export default async function StaffOrderPage({ params, searchParams }: { params:
             {o.deliveryNotes && <span className="block text-sm text-mute">{o.deliveryNotes}</span>}
           </p>
         ) : (
-          <p>Collected from {shopName} in {shopArea}.</p>
+          <p>
+            Collected from {shopName} in {shopArea}.
+            <span className="block text-sm text-mute">Shop&apos;s pickup spot: {shopPickupSpot ?? "not set yet"}</span>
+          </p>
         )}
       </section>
 

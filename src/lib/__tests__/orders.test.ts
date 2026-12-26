@@ -130,6 +130,23 @@ describe("order steps", () => {
     expect(list.finished[0]).toMatchObject({ status: "completed", deliveryAddress: null });
   });
 
+  it("shows the shop's pickup spot only to this shopper, and only while the shop has accepted the pickup order", async () => {
+    const { v, me, order } = await newOrder("pickup");
+    const { eq } = await import("drizzle-orm");
+    await db.db.update(db.vendorProfiles).set({ pickupSpot: "Front counter, Arnos Vale" }).where(eq(db.vendorProfiles.userId, v.id));
+    expect((await ordersMod.customerOrder(me.id, order.id))!.pickupSpot).toBeNull();
+    await ordersMod.vendorOrderStep(v, order.id, "accept", {}, soon(2));
+    const accepted = (await ordersMod.customerOrder(me.id, order.id))!;
+    expect(accepted.pickupSpot).toBe("Front counter, Arnos Vale");
+    expect(JSON.stringify(accepted)).not.toContain("1 Private Road");
+    const other = await person("customer");
+    expect(await ordersMod.customerOrder(other.id, order.id)).toBeNull();
+    await ordersMod.vendorOrderStep(v, order.id, "ready", {}, soon(5));
+    expect((await ordersMod.customerOrder(me.id, order.id))!.pickupSpot).toBe("Front counter, Arnos Vale");
+    await ordersMod.vendorOrderStep(v, order.id, "complete", { code: order.handoffCode! }, soon(9));
+    expect((await ordersMod.customerOrder(me.id, order.id))!.pickupSpot).toBeNull();
+  });
+
   it("locks completing after five wrong codes", async () => {
     const { v, order } = await newOrder("pickup");
     await ordersMod.vendorOrderStep(v, order.id, "accept", {}, soon(1));

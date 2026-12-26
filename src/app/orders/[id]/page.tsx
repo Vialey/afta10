@@ -16,7 +16,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const { id } = await params;
   const found = await customerOrder(user.id, id);
   if (!found) notFound();
-  const { order: o, vendorName, vendorArea, items } = found;
+  const { order: o, vendorName, vendorArea, pickupSpot, items } = found;
   const s = SHOPPER_STATUS[o.status];
   const open = o.status === "placed" || o.status === "accepted" || o.status === "ready";
 
@@ -117,7 +117,20 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             {o.deliveryNotes && <span className="block text-sm text-mute">{o.deliveryNotes}</span>}
           </p>
         ) : (
-          <p>From {vendorName} in {vendorArea}. The exact pickup spot is shared once the shop accepts.</p>
+          <>
+            <p>From {vendorName} in {vendorArea}.</p>
+            {pickupSpot ? (
+              <div className="mt-3 rounded-lg border-2 border-sun bg-cream p-3">
+                <p className="font-bold">Pickup spot</p>
+                <p className="whitespace-pre-line">{pickupSpot}</p>
+                <p className="mt-1 text-sm text-mute">Meet in a well-lit place, and give your hand-off code only when you have your order.</p>
+              </div>
+            ) : o.status === "placed" ? (
+              <p className="text-sm text-mute">The exact pickup spot is shared once the shop accepts.</p>
+            ) : o.status === "accepted" || o.status === "ready" ? (
+              <p className="text-sm text-mute">The shop will share the pickup spot in the order chat.</p>
+            ) : null}
+          </>
         )}
       </section>
     </div>

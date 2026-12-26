@@ -6,7 +6,7 @@ import { and, desc, eq, inArray, lte, sql } from "drizzle-orm";
 import { addresses, db, orderItems, orders, products, users, vendorProfiles, type Order, type User } from "@/db";
 import { newOrderEmail, orderUpdateEmail } from "@/lib/emails";
 import { siteUrl } from "@/lib/env";
-import { ACCEPT_WINDOW_MINUTES, MAX_HANDOFF_ATTEMPTS, OPEN_STATUSES, VENDOR_REASONS, shopperCanCancel, vendorMove, type VendorAction } from "@/lib/orderFlow";
+import { ACCEPT_WINDOW_MINUTES, MAX_HANDOFF_ATTEMPTS, OPEN_STATUSES, VENDOR_REASONS, shopperCanCancel, vendorMove, type VendorAction, pickupSpotFor } from "@/lib/orderFlow";
 import { unreadCounts } from "@/lib/chat";
 import { cleanBasket, priceBasket, type PricedProduct, type Quote } from "@/lib/pricing";
 import { availability, shopSettings } from "@/lib/shopHours";
@@ -255,14 +255,16 @@ export async function customerOrders(customerId: string) {
 export async function customerOrder(customerId: string, orderId: string) {
   await expireStaleOrders();
   const row = await db
-    .select({ order: orders, vendorName: vendorProfiles.businessName, vendorArea: vendorProfiles.area })
+    .select({ order: orders, vendorName: vendorProfiles.businessName, vendorArea: vendorProfiles.area, spot: vendorProfiles.pickupSpot })
     .from(orders)
     .innerJoin(vendorProfiles, eq(vendorProfiles.userId, orders.vendorId))
     .where(and(eq(orders.id, orderId), eq(orders.customerId, customerId)))
     .get();
   if (!row) return null;
   const items = await db.select().from(orderItems).where(eq(orderItems.orderId, orderId)).all();
-  return { ...row, items };
+  const { spot, ...rest } = row;
+  // The shop's pickup directions leave the server only while the shop has accepted and not yet finished this pickup order.
+  return { ...rest, pickupSpot: pickupSpotFor(row.order, spot), items };
 }
 
 /** New orders waiting for this shop to accept, newest first (ids only): what the order alert checks every few seconds. */

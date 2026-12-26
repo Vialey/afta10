@@ -51,3 +51,6 @@ Update this file whenever something is confirmed or changes.
 - Orders (Dec 25, 2026, placeholders to confirm): a shop has 15 minutes to accept a new order or it is cancelled automatically;
   shoppers can cancel until the shop accepts; the shop sees the delivery address only after accepting. Delivery fee EC$5
   (+EC$3 midnight–6 a.m.), 5% service fee, unchanged.
+- Dec 26, 2026 (founder): the 15-minute accept window is confirmed. For pickup, each shop writes its own pickup spot
+  (directions, not necessarily its street address), shown to the shopper only after the shop accepts and until the order is
+  collected or cancelled. The street address stays private.

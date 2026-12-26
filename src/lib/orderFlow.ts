@@ -1,5 +1,7 @@
 // The order steps, as pure rules (tested). placed → accepted → ready → completed, or cancelled.
-// The timing is a PLACEHOLDER until the founder confirms it (see docs/DECISIONS.md).
+// The 15-minute accept window was confirmed by the founder on Dec 26, 2026 (see docs/DECISIONS.md).
+
+import { filterMessage } from "@/lib/chatFilter";
 
 export type FlowStatus = "placed" | "accepted" | "ready" | "completed" | "cancelled" | "refunded";
 export type VendorAction = "accept" | "decline" | "ready" | "complete" | "cancel";
@@ -68,3 +70,23 @@ export function attentionReasons(
 
 /** Why staff cancel an order. The shopper and the shop both see the reason. */
 export const STAFF_CANCEL_REASONS = ["The shop isn't responding", "The shopper asked us to cancel", "Safety concern", "Other"] as const;
+
+/** Longest pickup directions a shop can write. */
+export const PICKUP_SPOT_MAX = 200;
+
+/** Checks a shop's pickup directions: required when it offers pickup, short, and free of contact details or links. */
+export function checkPickupSpot(raw: string, offersPickup: boolean): { value: string | null } | { error: string } {
+  const value = raw.trim().replace(/\s+/g, " ");
+  if (!value) return offersPickup ? { error: "Tell shoppers where to collect their order." } : { value: null };
+  if (value.length < 5) return { error: "Add a little more detail, so shoppers can find you." };
+  if (value.length > PICKUP_SPOT_MAX) return { error: `Keep it to ${PICKUP_SPOT_MAX} characters or fewer.` };
+  if (filterMessage(value).flagged) return { error: "Leave out phone numbers, emails, links and social media. Shoppers can message you in the order chat." };
+  return { value };
+}
+
+/** The pickup directions a shopper may see on an order: only for pickup orders the shop has accepted and not yet finished. */
+export function pickupSpotFor(order: { fulfilment: string; status: string }, spot: string | null): string | null {
+  if (order.fulfilment !== "pickup") return null;
+  if (order.status !== "accepted" && order.status !== "ready") return null;
+  return spot?.trim() || null;
+}
