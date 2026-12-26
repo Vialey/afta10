@@ -123,7 +123,7 @@ Ask the founder before adding any paid service.
      from". Also: new "Testing" bar wording and a branded 404 page.
      Known gaps: real vendors have no opening hours or delivery options yet (all treated as open, delivery and pickup both
      offered, the vendor delivers); delivery fee has no distance part (no map pins yet); Plus isn't applied to real orders.
-     Open question for the founder: for pickup, should the shop's street address be shown to the shopper once the shop accepts?
+     Answered Dec 26, 2026: no street address; each shop writes its own pickup spot instead (see 5b).
    - **Stage 3, shops handle orders. LIVE** (pull request #13, Dec 25, 2026): vendor Orders tab (accept, decline with a reason, ready,
      complete with the shopper's hand-off code, cancel with a reason), auto-cancel after 15 minutes, shopper progress steps and
      cancel-before-accept, emails at each step, pages update themselves, completed orders in the sales dashboard. The old demo
@@ -142,6 +142,12 @@ Ask the founder before adding any paid service.
    registration). Contact address: support@afta10.com (`src/lib/site.ts`). It forwards to the founder's own inbox through
    ImprovMX (free plan, set up Dec 26, 2026): the domain has MX `mx1`/`mx2.improvmx.com` and an SPF TXT record on the root.
    Resend's sending records (`send`, `rsend`, `resend._domainkey`, `_dmarc`) are separate; don't remove either set.
+   Replies go out as support@afta10.com from the founder's Gmail ("Send mail as") through Resend SMTP with its own
+   sending-only key named "Gmail reply as support", kept only in Resend and Gmail. Don't delete it with the site's key.
+   **Email footer. LIVE** (pull request #19): every email names support@afta10.com and the Help centre.
+   **Pickup spot** (approved Dec 26, 2026): shops that offer pickup write their own pickup directions on "Hours & delivery";
+   a shopper sees them only on their own pickup order once the shop accepts, until it's collected or cancelled. The 15-minute
+   accept window is confirmed (no longer a placeholder).
    That completes the agreed "practical operations" list. Real payments, ID checks, vendor tax numbers and
    Google sign-in wait until the business is registered and the founder has met the tax office, police and bank.
 6. Vendor ID check before approval, using the `KycProvider` interface. **On hold** (founder, Dec 25, 2026).
