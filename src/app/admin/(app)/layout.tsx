@@ -17,6 +17,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         .map(([, v]) => v.label);
 
   const nav: [string, string][] = [
+    ["/admin/orders", "Orders"],
     ["/admin", "Accounts"],
     ...(isMaster ? ([["/admin/staff", "Staff & permissions"]] as [string, string][]) : []),
     ["/admin/log", "Activity log"],

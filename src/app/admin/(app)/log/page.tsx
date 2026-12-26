@@ -17,6 +17,7 @@ const WORDS: Record<string, string> = {
   password_changed: "changed their password",
   password_reset: "reset their password by email code",
   master_created: "master account created",
+  order_cancelled: "cancelled an order of",
 };
 
 export default async function LogPage() {

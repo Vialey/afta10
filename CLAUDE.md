@@ -58,6 +58,10 @@ Two layers live side by side:
   goes through `filterMessage()`; `original` (unfiltered) is staff-only (`/admin/messages`) and must never be returned to the
   other side. Locks 24 h after the order finishes; 500 chars; 10 messages a minute. Unread badges via `customerReadAt` /
   `vendorReadAt` on orders; the shop's alert bar also chimes for new messages. No email per message.
+- **Staff order desk** (`/admin/orders`, `src/lib/staffOrders.ts`): all orders, today's numbers (St. Vincent day), "needs
+  attention" (`attentionReasons`: waiting 10+ min, preparing/ready 2+ h, locked hand-off code, flagged chat), search by order
+  number, read-only chat. Never returns the hand-off code. Cancelling (`staffCancelOrder`, `cancelledBy: "staff"`) needs
+  `canManageOrders` (master, or admin with "Manage operations"), a reason, and is written to the activity log; both sides emailed.
 - **Shop hours and options** (`src/lib/shopHours.ts`, tested): vendors set their own hours at `/vendor-account/hours`
   ("open 24 hours" or per day, closing after midnight allowed), delivery and/or pickup, and a "Pause orders" switch (also on
   the Orders tab). Stored on `vendor_profiles` (`hours` JSON, `offers_delivery`, `offers_pickup`, `paused`, `hours_set_at`).
@@ -108,7 +112,7 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 - Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS 4. Customer site, vendor dashboard and admin live in one app.
 - Drizzle ORM + libsql (SQLite locally). Own session-based auth (no Auth.js yet); Google sign-in for customers still to add.
 - Planned: Meilisearch behind a `SearchService` interface; SMS phone verification; real email, payment and ID-check providers.
-- Tests: Vitest (`npm test`) for logic in `src/lib` (107 tests). Add Playwright for the main flows.
+- Tests: Vitest (`npm test`) for logic in `src/lib` (112 tests). Add Playwright for the main flows.
 
 ## Non-negotiable rules
 

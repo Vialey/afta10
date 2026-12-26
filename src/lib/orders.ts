@@ -14,7 +14,7 @@ import { emailProvider, EmailSendError } from "@/lib/providers/email";
 import type { Fulfilment } from "@/lib/types";
 
 /** Sends an order email without ever stopping the order step if email fails. Logs the reason only. */
-async function notify(userId: string, message: { subject: string; text: string; html: string }) {
+export async function notifyUser(userId: string, message: { subject: string; text: string; html: string }) {
   try {
     const to = await db.select({ email: users.email }).from(users).where(eq(users.id, userId)).get();
     if (to) await emailProvider().send({ to: to.email, ...message });
@@ -114,7 +114,7 @@ export async function placeOrders(
       await tx.insert(orderItems).values(o.lines.map((l) => ({ id: randomUUID(), orderId, productId: l.productId, name: l.name, qty: l.qty, priceCents: l.priceCents })));
     }
   });
-  for (const [i, o] of quote.orders.entries()) await notify(o.vendorId, newOrderEmail(orderIds[i], ACCEPT_WINDOW_MINUTES, siteUrl()));
+  for (const [i, o] of quote.orders.entries()) await notifyUser(o.vendorId, newOrderEmail(orderIds[i], ACCEPT_WINDOW_MINUTES, siteUrl()));
   return { ok: true, checkoutId, orderIds };
 }
 
@@ -129,7 +129,7 @@ export async function expireStaleOrders(now = new Date()) {
     .set({ status: "cancelled", cancelledAt: now, cancelledBy: "system", cancelReason: "The shop didn't accept the order in time." })
     .where(and(eq(orders.status, "placed"), lte(orders.placedAt, cutoff)))
     .returning({ id: orders.id, customerId: orders.customerId });
-  for (const o of expired) if (o.customerId) await notify(o.customerId, orderUpdateEmail(o.id, "cancelled", siteUrl()));
+  for (const o of expired) if (o.customerId) await notifyUser(o.customerId, orderUpdateEmail(o.id, "cancelled", siteUrl()));
 }
 
 /** Moves an order on only if it is still in the status we read, so two clicks can't both succeed. */
@@ -178,7 +178,7 @@ export async function vendorOrderStep(
   }
   if (!(await moveOrder(o, set))) return { error: "This order changed just now. The page has been refreshed." };
 
-  if (o.customerId && (to === "accepted" || to === "ready" || to === "cancelled")) await notify(o.customerId, orderUpdateEmail(o.id, to, siteUrl()));
+  if (o.customerId && (to === "accepted" || to === "ready" || to === "cancelled")) await notifyUser(o.customerId, orderUpdateEmail(o.id, to, siteUrl()));
   const notices: Record<VendorAction, string> = {
     accept: "Order accepted. The shopper has been told.",
     decline: "Order declined. The shopper has been told.",

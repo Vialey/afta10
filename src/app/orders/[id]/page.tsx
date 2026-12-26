@@ -46,7 +46,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       {open && <AutoRefresh seconds={20} />}
       {o.status === "cancelled" ? (
         <p role="status" className="mb-4 rounded-xl border border-line bg-white p-4">
-          <b>This order was cancelled.</b> {o.cancelledBy === "vendor" ? `The shop said: ${o.cancelReason}.` : o.cancelReason} No money was taken.
+          <b>This order was cancelled.</b> {o.cancelledBy === "vendor" ? `The shop said: ${o.cancelReason}.` : o.cancelledBy === "staff" ? `Afta 10 cancelled it: ${o.cancelReason}.` : o.cancelReason} No money was taken.
         </p>
       ) : (
         <section className="mb-4 rounded-xl border border-line bg-white p-5" aria-label="Order progress">

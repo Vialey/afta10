@@ -46,3 +46,25 @@ export function chatLocked(o: { status: FlowStatus; completedAt: Date | null; ca
   if (!finished) return false;
   return now.getTime() >= finished.getTime() + CHAT_OPEN_HOURS_AFTER * 3_600_000;
 }
+
+/** Staff order desk: when an order needs someone to look at it. */
+export const ATTENTION_WAITING_MINUTES = 10;
+export const ATTENTION_STUCK_HOURS = 2;
+
+export function attentionReasons(
+  o: { status: FlowStatus; placedAt: Date; acceptedAt: Date | null; readyAt: Date | null; handoffAttempts: number },
+  now: Date,
+  hasFlaggedChat = false,
+): string[] {
+  const reasons: string[] = [];
+  const mins = (d: Date) => (now.getTime() - d.getTime()) / 60_000;
+  if (o.status === "placed" && mins(o.placedAt) >= ATTENTION_WAITING_MINUTES) reasons.push(`Waiting ${Math.floor(mins(o.placedAt))} min for the shop`);
+  const since = o.status === "ready" ? o.readyAt : o.status === "accepted" ? o.acceptedAt : null;
+  if (since && mins(since) >= ATTENTION_STUCK_HOURS * 60) reasons.push(`${o.status === "ready" ? "Ready" : "Preparing"} for over ${ATTENTION_STUCK_HOURS} hours`);
+  if ((o.status === "accepted" || o.status === "ready") && o.handoffAttempts >= MAX_HANDOFF_ATTEMPTS) reasons.push("Hand-off code locked");
+  if (hasFlaggedChat && OPEN_STATUSES.includes(o.status)) reasons.push("Flagged chat message");
+  return reasons;
+}
+
+/** Why staff cancel an order. The shopper and the shop both see the reason. */
+export const STAFF_CANCEL_REASONS = ["The shop isn't responding", "The shopper asked us to cancel", "Safety concern", "Other"] as const;

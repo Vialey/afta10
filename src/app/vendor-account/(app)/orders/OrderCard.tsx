@@ -17,7 +17,7 @@ type Card = {
   deliveryAddress: string | null;
   deliveryNotes: string | null;
   cancelReason: string | null;
-  cancelledBy: "vendor" | "customer" | "system" | null;
+  cancelledBy: "vendor" | "customer" | "system" | "staff" | null;
   handoffLocked: boolean;
   unread: number;
   items: { name: string; qty: number; priceCents: number }[];
@@ -123,7 +123,7 @@ export function OrderCard({ order: o }: { order: Card }) {
       {o.status === "placed" && o.fulfilment === "delivery" && <p className="text-sm text-mute">The delivery address shows once you accept.</p>}
       {o.status === "cancelled" && o.cancelReason && (
         <p className="text-sm text-mute">
-          {o.cancelledBy === "customer" ? "Cancelled by the shopper." : o.cancelledBy === "system" ? "Cancelled automatically: not accepted in time." : `You cancelled: ${o.cancelReason}`}
+          {o.cancelledBy === "customer" ? "Cancelled by the shopper." : o.cancelledBy === "system" ? "Cancelled automatically: not accepted in time." : o.cancelledBy === "staff" ? `Cancelled by Afta 10: ${o.cancelReason}` : `You cancelled: ${o.cancelReason}`}
         </p>
       )}
 
