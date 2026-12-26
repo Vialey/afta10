@@ -10,9 +10,9 @@ export function Footer() {
           <Link href="/vendor-account/signup" className="hover:text-sun">Sell on Afta 10</Link>
           <Link href="/vendor-account/login" className="hover:text-sun">Vendor sign-in</Link>
           <Link href="/admin/login" className="hover:text-sun">Staff</Link>
-          <span>Help centre</span>
-          <span>Terms</span>
-          <span>Privacy</span>
+          <Link href="/help" className="hover:text-sun">Help centre</Link>
+          <Link href="/terms" className="hover:text-sun">Terms</Link>
+          <Link href="/privacy" className="hover:text-sun">Privacy</Link>
         </nav>
         <span>St. Vincent and the Grenadines</span>
       </div>

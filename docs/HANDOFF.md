@@ -136,10 +136,11 @@ Ask the founder before adding any paid service.
    **New-order alert. LIVE** (pull request #15): sound, flashing tab, vibration and badge, only while the vendor account is open.
    **Order chat. LIVE** (pull request #16): shopper and shop only, contact details hidden, originals for staff
    ("Flagged messages"), locks 24 hours after the order finishes.
-   **Staff order desk. BUILT** in pull request #17: all orders, today's numbers, needs-attention list, staff cancel with reason
+   **Staff order desk. LIVE** (pull request #17): all orders, today's numbers, needs-attention list, staff cancel with reason
    (master or "Manage operations" only, logged).
-   Last "practical operations" step the founder agreed (Dec 26): plain-language help/terms/privacy drafts (must mention that
-   staff can read order chats). Real payments, ID checks, vendor tax numbers and
+   **Help centre, Terms and Privacy drafts. BUILT** in pull request #18 (marked as drafts; a lawyer must review them after
+   registration). Contact address: support@afta10.com (`src/lib/site.ts`); the founder must set up that inbox.
+   That completes the agreed "practical operations" list. Real payments, ID checks, vendor tax numbers and
    Google sign-in wait until the business is registered and the founder has met the tax office, police and bank.
 6. Vendor ID check before approval, using the `KycProvider` interface. **On hold** (founder, Dec 25, 2026).
 

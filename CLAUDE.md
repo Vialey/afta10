@@ -62,6 +62,9 @@ Two layers live side by side:
   attention" (`attentionReasons`: waiting 10+ min, preparing/ready 2+ h, locked hand-off code, flagged chat), search by order
   number, read-only chat. Never returns the hand-off code. Cancelling (`staffCancelOrder`, `cancelledBy: "staff"`) needs
   `canManageOrders` (master, or admin with "Manage operations"), a reason, and is written to the activity log; both sides emailed.
+- **Help, Terms, Privacy** (`/help`, `/terms`, `/privacy`, `PolicyPage`): plain-language DRAFTS with a draft notice, pending
+  review by a lawyer in St. Vincent. Support email and "last updated" date in `src/lib/site.ts`. Fees, time limits etc. come
+  from code constants, so keep the wording in step when behaviour changes (e.g. the Privacy notice says staff can read chats).
 - **Shop hours and options** (`src/lib/shopHours.ts`, tested): vendors set their own hours at `/vendor-account/hours`
   ("open 24 hours" or per day, closing after midnight allowed), delivery and/or pickup, and a "Pause orders" switch (also on
   the Orders tab). Stored on `vendor_profiles` (`hours` JSON, `offers_delivery`, `offers_pickup`, `paused`, `hours_set_at`).
