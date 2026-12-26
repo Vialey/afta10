@@ -22,6 +22,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     ...(isMaster ? ([["/admin/staff", "Staff & permissions"]] as [string, string][]) : []),
     ["/admin/log", "Activity log"],
     ["/admin/messages", "Flagged messages"],
+    ["/admin/searches", "Searches with no results"],
     ["/admin/demo", "Demo insights"],
     ["/admin/password", "Change password"],
   ];

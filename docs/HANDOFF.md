@@ -148,6 +148,9 @@ Ask the founder before adding any paid service.
    **Pickup spot** (approved Dec 26, 2026): shops that offer pickup write their own pickup directions on "Hours & delivery";
    a shopper sees them only on their own pickup order once the shop accepts, until it's collected or cancelled. The 15-minute
    accept window is confirmed (no longer a placeholder).
+   **Real search** (approved Dec 26, 2026): search, category pages and search suggestions include real shops' products
+   (open first, local words understood); staff see "Searches with no results" (words and times only). No paid service:
+   searched in memory, fine for a small catalogue; move to Meilisearch when there are thousands of listings.
    That completes the agreed "practical operations" list. Real payments, ID checks, vendor tax numbers and
    Google sign-in wait until the business is registered and the founder has met the tax office, police and bank.
 6. Vendor ID check before approval, using the `KycProvider` interface. **On hold** (founder, Dec 25, 2026).

@@ -75,6 +75,11 @@ Two layers live side by side:
   the status; closed or paused shops can't be added to the cart, and `priceBasket` blocks checkout for a closed shop or an
   option it doesn't offer (checked again by `placeOrders`). Real shops use the real time, never the demo clock.
 - Public vendor store: `/store/[id]` (only approved + active). Home page shows a shelf of approved vendors' products.
+- **Real search** (`src/lib/liveSearch.ts`, tested): `/search`, category pages and the header suggestions (`/api/suggest`) include
+  real products from approved, active shops (listed and in stock), scored in memory with the sample search rules (`scoreText`,
+  `SYNONYMS`), open shops first. Sample results show below as "Example shops". Searches with no real results are counted in
+  `search_misses` (words and times only, never who) and shown to staff at `/admin/searches`. Swap in Meilisearch later behind
+  the same functions.
 - **Master and staff** (`/admin/...`): accounts list with approve / reject / block / unblock / remove / restore, staff
   management (master only), activity log (`audit_log`). Rules in `src/lib/auth/permissions.ts` (tested).
 - Uploads: `src/lib/storage.ts` checks real image bytes, 5 MB max, random names, served by `/media/[name]`. Saved in the private
@@ -95,8 +100,8 @@ Two layers live side by side:
 - `src/db/client.ts` opens the connection lazily (builds need no database); app code imports `@/db` (server-only).
 
 **Still browser-only demo (localStorage, `src/store/AppStore.tsx`):** the sample shops and shelves built on `src/lib/data.ts`
-(shown as examples), chat filter, demo clock. `/vendor-dashboard` now redirects to the vendor Orders tab. `/admin/demo` still shows
-the old demo's searches and chats. Per-order chat (`OrderChat`, `filterMessage`) is not wired to real orders yet.
+(shown as examples), demo clock. `/vendor-dashboard` now redirects to the vendor Orders tab. `/admin/demo` still shows
+the old demo's searches and chats.
 
 ## Reference material
 
@@ -118,7 +123,7 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 - Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS 4. Customer site, vendor dashboard and admin live in one app.
 - Drizzle ORM + libsql (SQLite locally). Own session-based auth (no Auth.js yet); Google sign-in for customers still to add.
 - Planned: Meilisearch behind a `SearchService` interface; SMS phone verification; real email, payment and ID-check providers.
-- Tests: Vitest (`npm test`) for logic in `src/lib` (117 tests). Add Playwright for the main flows.
+- Tests: Vitest (`npm test`) for logic in `src/lib` (124 tests). Add Playwright for the main flows.
 
 ## Non-negotiable rules
 
