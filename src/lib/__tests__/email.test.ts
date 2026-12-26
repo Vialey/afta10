@@ -104,3 +104,25 @@ describe("password emails", () => {
     expect(changed.html).not.toMatch(/\d{6}/);
   });
 });
+
+describe("email footer", () => {
+  it("every email names the support address, the Help centre and the safety line", async () => {
+    const e = await import("../emails");
+    const all = [
+      e.verificationEmail("123456", 15),
+      e.passwordResetEmail("123456", 15),
+      e.passwordChangedEmail(),
+      e.newOrderEmail("abcdef12-0000", 15, "https://example.test"),
+      e.orderUpdateEmail("abcdef12-0000", "accepted", "https://example.test"),
+      e.shopOrderCancelledEmail("abcdef12-0000", "https://example.test"),
+    ];
+    for (const m of all) {
+      expect(m.text).toContain("support@afta10.com");
+      expect(m.text).toContain("https://www.afta10.com/help");
+      expect(m.text).toContain("never ask for your password or hand-off code");
+      expect(m.html).toContain('href="mailto:support@afta10.com"');
+      expect(m.html).toContain('href="https://www.afta10.com/help"');
+    }
+    expect(e.passwordChangedEmail().text).toMatch(/choose a new password, and email support@afta10\.com\./);
+  });
+});
