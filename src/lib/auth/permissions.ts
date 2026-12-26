@@ -50,11 +50,15 @@ export function whyNot(actor: Actor, action: StaffAction, target: Target): strin
 
 export const can = (actor: Actor, action: StaffAction, target: Target) => whyNot(actor, action, target) === null;
 
+/** Cancelling orders from the staff order desk: the master, or staff given "Manage operations". Every staff member can look. */
+export const canManageOrders = (actor: Actor) =>
+  actor.status === "active" && (actor.role === "master" || (actor.role === "admin" && !!actor.permissions?.manageOperations));
+
 /** Only the master creates staff accounts and edits their permissions. */
 export const canManageStaff = (actor: Actor) => actor.role === "master" && actor.status === "active";
 
 export const PERMISSION_LABELS: Record<keyof AdminPermissions, { label: string; help: string }> = {
   blockAccounts: { label: "Block and unblock vendors", help: "Stops a vendor signing in and hides their store until unblocked." },
   removeAccounts: { label: "Remove vendors", help: "Closes a vendor account. Sales records are kept for the books." },
-  manageOperations: { label: "Manage operations", help: "Approve or reject new vendors, and see all vendors' activity." },
+  manageOperations: { label: "Manage operations", help: "Approve or reject new vendors, and cancel orders from the staff order desk." },
 };

@@ -153,7 +153,7 @@ export const orders = sqliteTable(
     completedAt: integer("completed_at", { mode: "timestamp_ms" }),
     cancelledAt: integer("cancelled_at", { mode: "timestamp_ms" }),
     /** Who cancelled: the shop (declined or couldn't finish), the shopper, or the system (not accepted in time). */
-    cancelledBy: text("cancelled_by", { enum: ["vendor", "customer", "system"] }),
+    cancelledBy: text("cancelled_by", { enum: ["vendor", "customer", "system", "staff"] }),
     cancelReason: text("cancel_reason"),
     /** Wrong hand-off codes typed by the shop; completing locks after too many. */
     handoffAttempts: integer("handoff_attempts").notNull().default(0),

@@ -80,6 +80,15 @@ export function newOrderEmail(orderId: string, minutes: number, siteUrl: string)
   );
 }
 
+/** To the shop when Afta 10 staff cancel one of its orders. */
+export function shopOrderCancelledEmail(orderId: string, siteUrl: string) {
+  return noticeEmail(
+    `Afta 10 order #${orderNo(orderId)} was cancelled`,
+    [`Order #${orderNo(orderId)} was cancelled by Afta 10.`, "You don't need to prepare it. The reason is on your Orders page."],
+    { label: "Open your orders", url: `${siteUrl}/vendor-account/orders` },
+  );
+}
+
 const SHOPPER_UPDATES = {
   accepted: ["was accepted", "The shop is preparing your order."],
   ready: ["is ready", "Your order is ready. Have your hand-off code ready."],
