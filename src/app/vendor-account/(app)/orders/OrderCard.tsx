@@ -4,6 +4,7 @@ import { useActionState, useEffect, useState } from "react";
 import { FormMessage, SubmitButton, type FormState } from "@/components/forms";
 import { formatEC } from "@/lib/money";
 import { acceptDeadline, VENDOR_REASONS } from "@/lib/orderFlow";
+import { OrderChatBox } from "@/components/OrderChatBox";
 import { orderStep } from "./actions";
 
 type Card = {
@@ -18,6 +19,7 @@ type Card = {
   cancelReason: string | null;
   cancelledBy: "vendor" | "customer" | "system" | null;
   handoffLocked: boolean;
+  unread: number;
   items: { name: string; qty: number; priceCents: number }[];
 };
 
@@ -61,6 +63,30 @@ function ReasonPicker({ id }: { id: string }) {
         ))}
       </select>
     </label>
+  );
+}
+
+function OrderChat({ id, shopper, unread }: { id: string; shopper: string; unread: number }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="mt-3 border-t border-line pt-3">
+      <button
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        className="flex min-h-11 w-full items-center justify-between rounded-lg px-2 font-semibold hover:bg-paper"
+      >
+        <span>
+          Chat with {shopper}
+          {unread > 0 && !open && <span className="ml-2 rounded-full bg-sun px-2 text-xs font-bold text-night">{unread} new</span>}
+        </span>
+        <span aria-hidden>{open ? "▲" : "▼"}</span>
+      </button>
+      {open && (
+        <div className="mt-2">
+          <OrderChatBox orderId={id} />
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -132,6 +158,7 @@ export function OrderCard({ order: o }: { order: Card }) {
           </Step>
         </details>
       )}
+      <OrderChat id={o.id} shopper={o.shopperFirstName} unread={o.unread} />
     </article>
   );
 }

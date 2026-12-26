@@ -54,6 +54,10 @@ Two layers live side by side:
   15 s; a new order plays a browser-made chime (only after the vendor taps "Turn on sound alerts", remembered per device), vibrates
   Android phones, flashes the tab title and badges "Orders"; the chime repeats every 30 s while an order waits. Works only while
   the vendor account is open; otherwise the new-order email. Push notifications / SMS later.
+- **Order chat** (`src/lib/chat.ts`, `/api/orders/[id]/chat`, `OrderChatBox`): only the order's shopper and shop; every message
+  goes through `filterMessage()`; `original` (unfiltered) is staff-only (`/admin/messages`) and must never be returned to the
+  other side. Locks 24 h after the order finishes; 500 chars; 10 messages a minute. Unread badges via `customerReadAt` /
+  `vendorReadAt` on orders; the shop's alert bar also chimes for new messages. No email per message.
 - **Shop hours and options** (`src/lib/shopHours.ts`, tested): vendors set their own hours at `/vendor-account/hours`
   ("open 24 hours" or per day, closing after midnight allowed), delivery and/or pickup, and a "Pause orders" switch (also on
   the Orders tab). Stored on `vendor_profiles` (`hours` JSON, `offers_delivery`, `offers_pickup`, `paused`, `hours_set_at`).
@@ -104,7 +108,7 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 - Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS 4. Customer site, vendor dashboard and admin live in one app.
 - Drizzle ORM + libsql (SQLite locally). Own session-based auth (no Auth.js yet); Google sign-in for customers still to add.
 - Planned: Meilisearch behind a `SearchService` interface; SMS phone verification; real email, payment and ID-check providers.
-- Tests: Vitest (`npm test`) for logic in `src/lib` (101 tests). Add Playwright for the main flows.
+- Tests: Vitest (`npm test`) for logic in `src/lib` (107 tests). Add Playwright for the main flows.
 
 ## Non-negotiable rules
 

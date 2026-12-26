@@ -157,12 +157,39 @@ export const orders = sqliteTable(
     cancelReason: text("cancel_reason"),
     /** Wrong hand-off codes typed by the shop; completing locks after too many. */
     handoffAttempts: integer("handoff_attempts").notNull().default(0),
+    /** When each side last read the order chat (for unread badges). */
+    customerReadAt: integer("customer_read_at", { mode: "timestamp_ms" }),
+    vendorReadAt: integer("vendor_read_at", { mode: "timestamp_ms" }),
     /** "pretend" while no payment provider is chosen: no money moves. */
     payment: text("payment", { enum: ["pretend", "card"] }),
     /** true for generated sample orders, so they can be cleared before launch. */
     isSample: integer("is_sample", { mode: "boolean" }).notNull().default(false),
   },
   (t) => [index("orders_vendor_time_idx").on(t.vendorId, t.placedAt), index("orders_customer_idx").on(t.customerId)],
+);
+
+/**
+ * Per-order chat between the shopper and the shop. Every message goes through filterMessage(): `body` is what the
+ * other side sees; `original` (only when something was hidden) is for staff review and never shown to the other side.
+ */
+export const orderMessages = sqliteTable(
+  "order_messages",
+  {
+    id: id(),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => orders.id),
+    /** Null for Afta 10's own notes (e.g. "contact details were hidden"). */
+    senderId: text("sender_id").references(() => users.id),
+    senderRole: text("sender_role", { enum: ["customer", "vendor", "system"] }).notNull(),
+    body: text("body").notNull(),
+    original: text("original"),
+    flagged: integer("flagged", { mode: "boolean" }).notNull().default(false),
+    /** What was hidden, e.g. "phone number, email address". */
+    reasons: text("reasons"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (t) => [index("order_messages_order_idx").on(t.orderId, t.createdAt), index("order_messages_flagged_idx").on(t.flagged, t.createdAt)],
 );
 
 export const orderItems = sqliteTable("order_items", {

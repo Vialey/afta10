@@ -6,6 +6,7 @@ import { customerOrder } from "@/lib/orders";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { ACCEPT_WINDOW_MINUTES } from "@/lib/orderFlow";
 import { SHOPPER_STATUS, shortOrderNo, TONE_CLASS } from "@/lib/orderStatus";
+import { OrderChatBox } from "@/components/OrderChatBox";
 import { CancelOrder } from "./CancelOrder";
 
 export const metadata = { title: "Order" };
@@ -75,6 +76,11 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           {o.status === "ready" && <p className="mt-3 text-sm">{o.fulfilment === "delivery" ? "Your order is on the way." : "Your order is ready to collect."} Have your hand-off code ready.</p>}
         </section>
       )}
+
+      <section className="mb-4 rounded-xl border border-line bg-white p-5" aria-labelledby="chat-heading">
+        <h2 id="chat-heading" className="mb-2 text-lg font-bold">Chat with {vendorName}</h2>
+        <OrderChatBox orderId={o.id} />
+      </section>
 
       <section className="mb-4 rounded-xl border border-line bg-white p-5">
         <h2 className="mb-2 text-lg font-bold">Items</h2>

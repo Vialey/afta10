@@ -133,8 +133,10 @@ Ask the founder before adding any paid service.
 5b. **Shop hours and delivery choices. LIVE** (pull request #14) (approved Dec 26, 2026): vendors decide their own hours
    (founder: "business owners can decide their hours"), delivery and/or pickup, and can pause orders; closed or paused shops
    can't take orders.
-   **New-order alert. BUILT** in pull request #15: sound, flashing tab, vibration and badge, only while the vendor account is open.
-   Next "practical operations" steps the founder agreed (Dec 26): per-order chat, staff order desk, plain-language help/terms/privacy drafts. Real payments, ID checks, vendor tax numbers and
+   **New-order alert. LIVE** (pull request #15): sound, flashing tab, vibration and badge, only while the vendor account is open.
+   **Order chat. BUILT** in pull request #16: shopper and shop only, contact details hidden, originals for staff
+   ("Flagged messages"), locks 24 hours after the order finishes.
+   Next "practical operations" steps the founder agreed (Dec 26): staff order desk, plain-language help/terms/privacy drafts. Real payments, ID checks, vendor tax numbers and
    Google sign-in wait until the business is registered and the founder has met the tax office, police and bank.
 6. Vendor ID check before approval, using the `KycProvider` interface. **On hold** (founder, Dec 25, 2026).
 
