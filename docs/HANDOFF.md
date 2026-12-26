@@ -130,7 +130,7 @@ Ask the founder before adding any paid service.
      order desk now leads to the Orders tab.
      Known gaps: no sound alert or text message for new orders (email only, and only when the shop checks); per-order chat;
      staff can't see or help with orders yet; no refunds (nothing to refund while payments are pretend).
-5b. **Shop hours and delivery choices. BUILT** in pull request #14 (approved Dec 26, 2026): vendors decide their own hours
+5b. **Shop hours and delivery choices. LIVE** (pull request #14) (approved Dec 26, 2026): vendors decide their own hours
    (founder: "business owners can decide their hours"), delivery and/or pickup, and can pause orders; closed or paused shops
    can't take orders. Next "practical operations" steps the founder agreed (Dec 26): new-order alert (sound and tab),
    per-order chat, staff order desk, plain-language help/terms/privacy drafts. Real payments, ID checks, vendor tax numbers and

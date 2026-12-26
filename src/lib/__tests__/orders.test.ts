@@ -188,3 +188,23 @@ describe("shop hours and options", () => {
     expect(await tryOrder("pickup")).toHaveProperty("ok", true);
   });
 });
+
+describe("order alert", () => {
+  it("lists only this shop's orders still waiting to be accepted", async () => {
+    const [v, other, me] = [await shop(), await shop(), await person("customer")];
+    const [p1, p2] = [await product(v.id, 1000), await product(other.id, 1000)];
+    const now = new Date();
+    const place = async (productId: string) => {
+      const lines = [{ productId, qty: 1 }];
+      const { totalCents } = await ordersMod.quoteBasket(lines, "pickup", now);
+      const res = await ordersMod.placeOrders(me, { lines, fulfilment: "pickup", expectedTotalCents: totalCents }, now);
+      if (!("ok" in res)) throw new Error(res.error);
+      return res.orderIds[0];
+    };
+    const [a, b] = [await place(p1), await place(p1)];
+    await place(p2);
+    expect((await ordersMod.waitingOrderIds(v.id, now)).sort()).toEqual([a, b].sort());
+    await ordersMod.vendorOrderStep(v, a, "accept", {}, now);
+    expect(await ordersMod.waitingOrderIds(v.id, now)).toEqual([b]);
+  });
+});

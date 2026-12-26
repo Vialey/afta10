@@ -50,6 +50,10 @@ Two layers live side by side:
   first name only; the delivery address only while the order is accepted or ready. Emails (`src/lib/emails.ts`, order number
   only): new order to the shop; accepted / ready / cancelled to the shopper. Links use `siteUrl()`. Pages refresh themselves
   (`AutoRefresh`). Completed orders count in the vendor sales dashboard.
+- **New-order alert** (`src/components/OrderAlert.tsx`, in the vendor account frame): checks `/api/vendor/waiting-orders` every
+  15 s; a new order plays a browser-made chime (only after the vendor taps "Turn on sound alerts", remembered per device), vibrates
+  Android phones, flashes the tab title and badges "Orders"; the chime repeats every 30 s while an order waits. Works only while
+  the vendor account is open; otherwise the new-order email. Push notifications / SMS later.
 - **Shop hours and options** (`src/lib/shopHours.ts`, tested): vendors set their own hours at `/vendor-account/hours`
   ("open 24 hours" or per day, closing after midnight allowed), delivery and/or pickup, and a "Pause orders" switch (also on
   the Orders tab). Stored on `vendor_profiles` (`hours` JSON, `offers_delivery`, `offers_pickup`, `paused`, `hours_set_at`).
@@ -100,7 +104,7 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 - Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS 4. Customer site, vendor dashboard and admin live in one app.
 - Drizzle ORM + libsql (SQLite locally). Own session-based auth (no Auth.js yet); Google sign-in for customers still to add.
 - Planned: Meilisearch behind a `SearchService` interface; SMS phone verification; real email, payment and ID-check providers.
-- Tests: Vitest (`npm test`) for logic in `src/lib` (100 tests). Add Playwright for the main flows.
+- Tests: Vitest (`npm test`) for logic in `src/lib` (101 tests). Add Playwright for the main flows.
 
 ## Non-negotiable rules
 

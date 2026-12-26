@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { OrderAlertBar, OrderAlertProvider, OrdersNavLink } from "@/components/OrderAlert";
 import { swatch } from "@/lib/palette";
 import { loadVendor } from "@/lib/vendor";
 import { logout } from "../actions";
@@ -6,7 +7,6 @@ import { logout } from "../actions";
 export const metadata = { title: "Vendor account" };
 
 const NAV = [
-  ["/vendor-account/orders", "Orders"],
   ["/vendor-account", "Sales dashboard"],
   ["/vendor-account/products", "Products"],
   ["/vendor-account/hours", "Hours & delivery"],
@@ -17,8 +17,9 @@ const NAV = [
 export default async function VendorAccountLayout({ children }: { children: React.ReactNode }) {
   const { user, profile } = await loadVendor();
   const s = swatch(profile.storeColor);
+  const navClass = "rounded-full bg-white/15 px-4 py-2 text-sm font-semibold hover:bg-white/25";
   return (
-    <div>
+    <OrderAlertProvider>
       <section className="mb-6 rounded-2xl p-5 text-white sm:p-6" style={{ background: s.accent }}>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -38,13 +39,15 @@ export default async function VendorAccountLayout({ children }: { children: Reac
           </div>
         </div>
         <nav aria-label="Vendor account" className="mt-4 flex flex-wrap gap-1.5">
+          <OrdersNavLink className={navClass} />
           {NAV.map(([href, label]) => (
-            <Link key={href} href={href} className="rounded-full bg-white/15 px-4 py-2 text-sm font-semibold hover:bg-white/25">
+            <Link key={href} href={href} className={navClass}>
               {label}
             </Link>
           ))}
         </nav>
       </section>
+      {profile.approval === "approved" && <OrderAlertBar />}
       {profile.approval !== "approved" && (
         <p role="status" className="mb-6 rounded-xl border border-sun bg-cream p-4">
           {profile.approval === "pending"
@@ -59,6 +62,6 @@ export default async function VendorAccountLayout({ children }: { children: Reac
         </p>
       )}
       {children}
-    </div>
+    </OrderAlertProvider>
   );
 }
