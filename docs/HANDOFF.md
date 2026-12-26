@@ -138,7 +138,7 @@ Ask the founder before adding any paid service.
    ("Flagged messages"), locks 24 hours after the order finishes.
    **Staff order desk. LIVE** (pull request #17): all orders, today's numbers, needs-attention list, staff cancel with reason
    (master or "Manage operations" only, logged).
-   **Help centre, Terms and Privacy drafts. BUILT** in pull request #18 (marked as drafts; a lawyer must review them after
+   **Help centre, Terms and Privacy drafts. LIVE** (pull request #18) (marked as drafts; a lawyer must review them after
    registration). Contact address: support@afta10.com (`src/lib/site.ts`); the founder must set up that inbox.
    That completes the agreed "practical operations" list. Real payments, ID checks, vendor tax numbers and
    Google sign-in wait until the business is registered and the founder has met the tax office, police and bank.
