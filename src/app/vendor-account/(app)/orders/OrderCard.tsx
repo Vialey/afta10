@@ -132,21 +132,21 @@ export function OrderCard({ order: o }: { order: Card }) {
 
       {o.status === "placed" && (
         <div className="grid gap-x-3 sm:grid-cols-2">
-          <Step id={o.id} action="accept" label="Accept order" primary />
+          <Step key="accept" id={o.id} action="accept" label="Accept order" primary />
           <details className="mt-3">
             <summary className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-line font-semibold">Decline…</summary>
-            <Step id={o.id} action="decline" label="Decline order">
+            <Step key="decline" id={o.id} action="decline" label="Decline order">
               <ReasonPicker id={o.id} />
             </Step>
           </details>
         </div>
       )}
-      {o.status === "accepted" && <Step id={o.id} action="ready" label={o.fulfilment === "delivery" ? "Ready: out for delivery" : "Ready for pickup"} primary />}
+      {o.status === "accepted" && <Step key="ready" id={o.id} action="ready" label={o.fulfilment === "delivery" ? "Ready: out for delivery" : "Ready for pickup"} primary />}
       {(o.status === "accepted" || o.status === "ready") &&
         (o.handoffLocked ? (
           <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">Too many wrong codes. Contact Afta 10 support to complete this order.</p>
         ) : (
-          <Step id={o.id} action="complete" label="Complete order" primary={o.status === "ready"}>
+          <Step key="complete" id={o.id} action="complete" label="Complete order" primary={o.status === "ready"}>
             <label className="mb-2 block text-sm font-semibold" htmlFor={`code-${o.id}`}>
               Hand-off code from the shopper
             </label>
@@ -156,7 +156,7 @@ export function OrderCard({ order: o }: { order: Card }) {
       {open && o.status !== "placed" && (
         <details className="mt-3">
           <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-red-700 underline">Can&apos;t finish this order?</summary>
-          <Step id={o.id} action="cancel" label="Cancel order">
+          <Step key="cancel" id={o.id} action="cancel" label="Cancel order">
             <ReasonPicker id={`${o.id}-c`} />
           </Step>
         </details>

@@ -2,7 +2,7 @@
 
 // The "Where you deliver" part of the shop's Hours & delivery form. Rules in src/lib/delivery.ts.
 import { useState } from "react";
-import { GRENADINES_AREAS, MAINLAND_AREAS } from "@/lib/areas";
+import { GRENADINES_AREAS, MAINLAND_AREAS, PARISH_AREAS } from "@/lib/areas";
 import { LATE_UNTIL_HOUR, centsToBox, type DeliveryPlan } from "@/lib/delivery";
 
 const money = "h-11 w-24 rounded-lg border border-line bg-white px-2 text-right";
@@ -76,6 +76,9 @@ export function DeliveryFields({ plan, chosen, errors }: { plan: DeliveryPlan; c
           {MAINLAND_AREAS.map(areaRow)}
           <p className="mt-3 text-sm font-bold text-mute">The Grenadines</p>
           {GRENADINES_AREAS.map(areaRow)}
+          <p className="mt-3 text-sm font-bold text-mute">Whole parish</p>
+          <p className="text-xs text-mute">For shoppers whose town isn&apos;t on the list.</p>
+          {PARISH_AREAS.map(areaRow)}
           <p className="mt-1 text-sm text-mute">{ticked.size} area{ticked.size === 1 ? "" : "s"} ticked. Enter 0 for free delivery.</p>
         </div>
       )}

@@ -85,7 +85,8 @@ Two layers live side by side:
   tested): shops choose on `/vendor-account/hours` "everywhere, one fee" or ticked areas with a fee each, plus optional
   minimum order and after-midnight extra (`vendor_profiles.delivery_plan` JSON; null = old placeholder EC$5 everywhere, +EC$3
   after midnight, with a reminder). The fee belongs to the shop. Addresses and shop sign-up pick the area from the list
-  (`AreaSelect`, `canonicalArea`; old typed areas still work for "everywhere" shops). `priceBasket(..., area)`: no area yet =
+  (`AreaSelect`, `canonicalArea`; old typed areas still work for "everywhere" shops). The list also has the five mainland
+  parishes (`PARISH_AREAS`, for towns not listed; "St. George, St. Vincent" etc. map to them). `priceBasket(..., area)`: no area yet =
   lowest fee shown as "from" (cart); at checkout the chosen address's area gives the exact fee or a refusal (`deliveryRefused`);
   `placeOrders` reads the area from the shopper's saved address, never from the browser. Store pages show "Delivers to…".
 - **Small polish** (Dec 27, 2026): shops tap "Mark sold out" / "Back in stock" on the Products list (`setInStock`, own
@@ -178,7 +179,12 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 - Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS 4. Customer site, vendor dashboard and admin live in one app.
 - Drizzle ORM + libsql (SQLite locally). Own session-based auth (no Auth.js yet); Google sign-in for customers still to add.
 - Planned: Meilisearch behind a `SearchService` interface; SMS phone verification; real email, payment and ID-check providers.
-- Tests: Vitest (`npm test`) for logic in `src/lib` (184 tests). Add Playwright for the main flows.
+- Tests: Vitest (`npm test`) for logic in `src/lib` (185 tests). Playwright browser tests for the main journeys in `e2e/`
+  (shop, shopper with the shop on a second phone, master; config `playwright.config.ts`, steps in `e2e/helpers.ts`):
+  `npm run e2e:fresh` (new demo database, build, run) or `npm run e2e` against a running build on port 3311. They share
+  one demo database, run one at a time, and must leave it usable for each other (e.g. put changed fees back).
+- GitHub runs `.github/workflows/checks.yml` on every pull request and on main: typecheck, lint, logic tests, then the
+  browser tests on a throwaway demo database (no secrets). Failure screenshots are kept 7 days as "browser-test-results".
 
 ## Non-negotiable rules
 
@@ -207,7 +213,8 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 ## How to work in this repo
 
 - Before a milestone, read the relevant parts of `docs/PLAN.md` and `docs/ROADMAP.md`, propose a short plan, wait for approval.
-- Small, reviewable steps. Run `npm test`, `npm run typecheck` and `npm run lint` before saying something is done.
+- Small, reviewable steps. Run `npm test`, `npm run typecheck`, `npm run lint` and `npm run e2e:fresh` before saying
+  something is done; add or update a browser test when a main journey changes. Wait for the GitHub check before merging.
 - Commit after each working step with a clear message.
 - Work on a branch and open a pull request; check its Vercel preview before merging. Merging into `main` publishes the live site.
 - Ask before adding a paid service or a heavy dependency.
