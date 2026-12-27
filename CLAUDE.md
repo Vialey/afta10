@@ -85,6 +85,11 @@ Two layers live side by side:
   `RatingChip` ("★ 4.6 (23 ratings)" from 3 ratings, else "New shop"); notes go only to the shop (`/vendor-account/ratings`) and
   staff (`/admin/ratings`, original before filtering). Staff with `canManageOrders` can hide/show a rating with a reason
   (activity log); hidden ratings count nowhere. "Highest rated" sort uses real averages.
+- **Home-screen app** (Dec 27, 2026): `src/app/manifest.ts`, icons in `public/app/` and `src/app/apple-icon.png` (redraw with
+  `node scripts/make-app-icons.mjs`). `public/sw.js` only shows `public/offline.html` when a page can't load; it stores
+  nothing else, so prices, orders and private pages always come from the server. `AppSetup` (root layout) registers it in
+  production; `InstallApp` card (shop account frame, `/orders`) offers Chrome's install prompt or iPhone steps, hides once
+  installed or after "No thanks". Phone notifications for orders can build on this later.
 - **Safety basics** (Dec 27, 2026): request limits in `src/lib/rateLimit.ts` (`LIMITS`, table `rate_limits`, hashed connection
   address or account id, fails open): sign-in and reset-code tries, sign-up, "Forgot password?", checkout per shopper,
   `/api/suggest`. Generous because mobile networks share addresses. Content-Security-Policy and Permissions-Policy in
@@ -134,7 +139,7 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 - Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS 4. Customer site, vendor dashboard and admin live in one app.
 - Drizzle ORM + libsql (SQLite locally). Own session-based auth (no Auth.js yet); Google sign-in for customers still to add.
 - Planned: Meilisearch behind a `SearchService` interface; SMS phone verification; real email, payment and ID-check providers.
-- Tests: Vitest (`npm test`) for logic in `src/lib` (135 tests). Add Playwright for the main flows.
+- Tests: Vitest (`npm test`) for logic in `src/lib` (137 tests). Add Playwright for the main flows.
 
 ## Non-negotiable rules
 

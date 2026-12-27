@@ -92,6 +92,13 @@ export default function HelpPage() {
                   The chat closes {CHAT_OPEN_HOURS_AFTER} hours after the order is finished, but you can still read it.
                 </p>
               </QA>
+              <QA q="Can I get Afta 10 as an app?">
+                <p>
+                  Yes, for free and without an app store. On Android, open Afta 10 in Chrome and tap &quot;Install app&quot; on your Orders page, or use the browser
+                  menu and choose &quot;Add to Home screen&quot;. On iPhone, open Afta 10 in Safari, tap the Share button, then &quot;Add to Home Screen&quot;. It
+                  opens full screen from your home screen and always shows the latest prices and orders. You still need an internet connection.
+                </p>
+              </QA>
               <QA q="How do ratings work?">
                 <p>
                   After an order is completed, its page asks you to rate the shop from 1 to 5 stars, with an optional note. You can change it for {RATE_WINDOW_DAYS} days.
