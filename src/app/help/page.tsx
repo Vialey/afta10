@@ -131,6 +131,10 @@ export default function HelpPage() {
           title: "For shops",
           body: (
             <>
+              <p>
+                New to Afta 10? Read the step-by-step <Link href="/help/shops" className="font-semibold underline">Shop guide</Link>, with pictures. You can print it or
+                save it as a PDF.
+              </p>
               <QA q="How do I start selling?">
                 <p>
                   Use <Link href="/vendor-account/signup" className="underline">Sell on Afta 10</Link> to create a shop account. Afta 10 checks every new shop before it appears to

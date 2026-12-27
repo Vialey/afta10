@@ -68,6 +68,11 @@ Two layers live side by side:
   review by a lawyer in St. Vincent. Support email and "last updated" date in `src/lib/site.ts`. Fees, time limits etc. come
   from code constants, so keep the wording in step when behaviour changes (e.g. the Privacy notice says staff can read chats).
   Every email's footer (`src/lib/emails.ts`) also carries the support address and `HELP_URL` from `site.ts`.
+- **Shop guide** (`/help/shops`, Dec 27, 2026): step-by-step guide for shops with real pictures of the demo shop
+  (`public/guide/*.webp`, sizes in `src/app/help/shops/shots.json`). Retake them after screen changes with
+  `npm run guide:shots` against a local demo site (`npm run setup`, `npm run build`, `npx next start -p 3311`; localhost only).
+  Numbers come from code constants. "Print or save as PDF" uses the print styles in `globals.css` (about 8 pages).
+  Linked from the Help centre, "Sell on Afta 10" and the shop menu ("Guide").
 - **Shop hours and options** (`src/lib/shopHours.ts`, tested): vendors set their own hours at `/vendor-account/hours`
   ("open 24 hours" or per day, closing after midnight allowed), delivery and/or pickup, and a "Pause orders" switch (also on
   the Orders tab). Stored on `vendor_profiles` (`hours` JSON, `offers_delivery`, `offers_pickup`, `paused`, `hours_set_at`).

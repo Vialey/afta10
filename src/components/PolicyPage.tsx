@@ -14,7 +14,7 @@ export function PolicyPage({ title, intro, sections, draft = true }: { title: st
       )}
       <h1 className="mb-2 text-3xl font-extrabold sm:text-4xl">{title}</h1>
       <div className="mb-6 text-lg text-mute">{intro}</div>
-      <nav aria-label="On this page" className="mb-8 rounded-xl border border-line bg-white p-5">
+      <nav aria-label="On this page" className="no-print mb-8 rounded-xl border border-line bg-white p-5">
         <h2 className="mb-2 text-sm font-bold tracking-wide text-mute uppercase">On this page</h2>
         <ol className="grid gap-1 sm:grid-cols-2">
           {sections.map((s) => (
@@ -30,7 +30,7 @@ export function PolicyPage({ title, intro, sections, draft = true }: { title: st
           <div className="policy-text flex flex-col gap-3 leading-relaxed">{s.body}</div>
         </section>
       ))}
-      <p className="mt-10 rounded-xl bg-paper p-5">
+      <p className="no-print mt-10 rounded-xl bg-paper p-5">
         Questions? Email <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold underline">{SUPPORT_EMAIL}</a>. See also the{" "}
         <Link href="/help" className="underline">Help centre</Link>, <Link href="/terms" className="underline">Terms of use</Link> and{" "}
         <Link href="/privacy" className="underline">Privacy notice</Link>.

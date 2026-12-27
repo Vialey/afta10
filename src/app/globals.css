@@ -56,3 +56,56 @@ h3 {
     scroll-behavior: auto !important;
   }
 }
+
+/* Printing (the shop guide's "Print or save as PDF"): only the page content, pictures kept whole. */
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+  main {
+    padding: 0 !important;
+  }
+  section {
+    margin-bottom: 0.25in !important;
+  }
+  .guide-shot,
+  .guide-tip {
+    break-inside: avoid;
+  }
+  .guide-shots {
+    gap: 0.25in !important;
+  }
+  .guide-shot {
+    width: 2.15in !important;
+  }
+  /* One picture: text on the left, picture on the right. */
+  .policy-text:has(> .guide-shots > .guide-shot:only-child) {
+    display: grid !important;
+    grid-template-columns: 1fr 2.15in;
+    column-gap: 0.3in;
+    align-content: start;
+    break-inside: avoid;
+  }
+  .policy-text:has(> .guide-shots > .guide-shot:only-child) > * {
+    grid-column: 1;
+  }
+  .policy-text > .guide-shots:has(> .guide-shot:only-child) {
+    grid-column: 2;
+    grid-row: 1 / span 20;
+  }
+  .guide-shot img {
+    max-height: 4.3in;
+    object-fit: contain;
+    object-position: top left;
+    box-shadow: none !important;
+  }
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+}
