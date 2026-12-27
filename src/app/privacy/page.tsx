@@ -15,7 +15,7 @@ export default function PrivacyPage() {
           title: "What we keep",
           body: (
             <>
-              <p><b>Shoppers:</b> your name, email address, phone number, saved delivery addresses, and your orders and order chats.</p>
+              <p><b>Shoppers:</b> your name, email address, phone number, saved delivery addresses, your orders and order chats, and the ratings you give.</p>
               <p>
                 <b>Shops:</b> the owner&apos;s legal name, date of birth and email address, the business name, street address and area, listings and photos, hours and pickup spot, orders and order
                 chats.
@@ -49,7 +49,7 @@ export default function PrivacyPage() {
           body: (
             <ul className="list-disc pl-6">
               <li><b>Shops</b> see a shopper&apos;s first name and order. For deliveries, the shop sees the delivery address only while it&apos;s preparing or delivering the order.</li>
-              <li><b>Shoppers</b> see the shop&apos;s business name, area, listings and hours. A shop owner&apos;s legal name, date of birth and street address are never shown publicly. A shop&apos;s own pickup directions are shown only to a shopper whose pickup order the shop has accepted, until it&apos;s collected.</li>
+              <li><b>Shoppers</b> see the shop&apos;s business name, area, listings and hours. A shop owner&apos;s legal name, date of birth and street address are never shown publicly. Shops&apos; average stars are public; a rating&apos;s note is seen only by that shop and Afta 10 staff, with your first name and order number. A shop&apos;s own pickup directions are shown only to a shopper whose pickup order the shop has accepted, until it&apos;s collected.</li>
               <li>
                 <b>Order chats</b> are between the shopper and the shop. Contact details are hidden automatically. <b>Afta 10 staff can read order chats</b>, including the original
                 text of hidden messages, to keep people safe and to sort out problems. Chats close {CHAT_OPEN_HOURS_AFTER} hours after the order is finished.

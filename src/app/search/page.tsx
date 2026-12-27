@@ -1,4 +1,5 @@
 import { liveCards } from "@/components/LiveResults";
+import { shopSummaries } from "@/lib/ratings";
 import { SearchResults } from "@/components/SearchResults";
 import { recordMiss, searchLive } from "@/lib/liveSearch";
 
@@ -11,5 +12,6 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const live = query ? await searchLive({ q: query }).catch(() => []) : [];
   // Searches that find nothing in real shops tell staff which shops to bring on and which local words to add.
   if (query && live.length === 0) await recordMiss(query);
-  return <SearchResults key={query} q={query} live={liveCards(live)} />;
+  const ratings = await shopSummaries(live.map((r) => r.profile.userId));
+  return <SearchResults key={query} q={query} live={liveCards(live, ratings)} />;
 }

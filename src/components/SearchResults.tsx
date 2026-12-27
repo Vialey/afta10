@@ -32,7 +32,9 @@ export function SearchResults({ q = "", category = null, live = [] }: { q?: stri
   const real = live
     .filter((c) => !state.openOnly || c.open)
     .filter((c) => maxCents == null || c.priceCents <= maxCents)
-    .sort((a, b) => (sort === "price" ? Number(b.open) - Number(a.open) || a.priceCents - b.priceCents : 0));
+    .sort((a, b) =>
+      sort === "price" ? Number(b.open) - Number(a.open) || a.priceCents - b.priceCents : sort === "rating" ? Number(b.open) - Number(a.open) || b.rating - a.rating : 0,
+    );
   const total = real.length + results.length;
   const cat = category ? getCategory(category) : null;
 

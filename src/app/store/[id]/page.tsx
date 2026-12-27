@@ -6,6 +6,8 @@ import { db, products, users, vendorProfiles } from "@/db";
 import { currentUser } from "@/lib/auth/session";
 import { swatch } from "@/lib/palette";
 import { availability, offersLabel, shopSettings } from "@/lib/shopHours";
+import { RatingChip } from "@/components/RatingChip";
+import { shopSummaries } from "@/lib/ratings";
 
 // A vendor's public store. Shows business name, area and products only — no street address,
 // email, phone or legal name (all contact stays inside Afta 10).
@@ -32,6 +34,7 @@ export default async function StorePage({ params }: { params: Promise<{ id: stri
     .all();
   const s = swatch(row.profile.storeColor);
   const shop = availability(shopSettings(row.profile), new Date());
+  const rating = (await shopSummaries([id])).get(id);
 
   return (
     <div>
@@ -51,6 +54,7 @@ export default async function StorePage({ params }: { params: Promise<{ id: stri
           <p className="mt-2 flex flex-wrap gap-2 text-sm font-semibold">
             <span className={`rounded-full px-3 py-1 ${shop.open ? "bg-ok-bg text-ok" : "bg-white text-night"}`}>{shop.label}</span>
             <span className="rounded-full bg-white/15 px-3 py-1">{offersLabel(shop.offers)}</span>
+            <RatingChip summary={rating} className="px-3! py-1! text-sm!" />
           </p>
         </div>
       </section>

@@ -8,6 +8,9 @@ import { ACCEPT_WINDOW_MINUTES } from "@/lib/orderFlow";
 import { SHOPPER_STATUS, shortOrderNo, TONE_CLASS } from "@/lib/orderStatus";
 import { OrderChatBox } from "@/components/OrderChatBox";
 import { CancelOrder } from "./CancelOrder";
+import { RateOrder } from "./RateOrder";
+import { myRating } from "@/lib/ratings";
+import { whyCantRate } from "@/lib/ratingRules";
 
 export const metadata = { title: "Order" };
 
@@ -18,6 +21,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   if (!found) notFound();
   const { order: o, vendorName, vendorArea, pickupSpot, items } = found;
   const s = SHOPPER_STATUS[o.status];
+  const rating = o.status === "completed" ? ((await myRating(user.id, o.id)) ?? null) : null;
   const open = o.status === "placed" || o.status === "accepted" || o.status === "ready";
 
   return (
@@ -40,6 +44,12 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           <p className="text-sm text-cream/80">
             Give this code to the shop {o.fulfilment === "delivery" ? "or driver when your order arrives" : "when you collect"}, and only then. It shows them it&apos;s really you.
           </p>
+        </section>
+      )}
+
+      {o.status === "completed" && (
+        <section className="mb-4 rounded-xl border-2 border-sun bg-cream p-5" aria-label="Rate this shop">
+          <RateOrder orderId={o.id} shopName={vendorName} current={rating} open={!whyCantRate(o, new Date())} />
         </section>
       )}
 

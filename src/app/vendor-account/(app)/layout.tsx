@@ -10,6 +10,7 @@ const NAV = [
   ["/vendor-account", "Sales dashboard"],
   ["/vendor-account/products", "Products"],
   ["/vendor-account/hours", "Hours & delivery"],
+  ["/vendor-account/ratings", "Ratings"],
   ["/vendor-account/store", "Store look"],
   ["/vendor-account/password", "Password"],
 ] as const;

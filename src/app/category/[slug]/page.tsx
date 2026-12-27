@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { liveCards } from "@/components/LiveResults";
+import { shopSummaries } from "@/lib/ratings";
 import { SearchResults } from "@/components/SearchResults";
 import { getCategory } from "@/lib/data";
 import { searchLive } from "@/lib/liveSearch";
@@ -16,5 +17,6 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
   const category = getCategory(slug);
   if (!category) notFound();
   const live = await searchLive({ category: category.slug }).catch(() => []);
-  return <SearchResults key={slug} category={category.slug} live={liveCards(live)} />;
+  const ratings = await shopSummaries(live.map((r) => r.profile.userId));
+  return <SearchResults key={slug} category={category.slug} live={liveCards(live, ratings)} />;
 }

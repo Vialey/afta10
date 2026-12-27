@@ -80,6 +80,11 @@ Two layers live side by side:
   `SYNONYMS`), open shops first. Sample results show below as "Example shops". Searches with no real results are counted in
   `search_misses` (words and times only, never who) and shown to staff at `/admin/searches`. Swap in Meilisearch later behind
   the same functions.
+- **Shop ratings** (`src/lib/ratingRules.ts` pure, `src/lib/ratings.ts`, table `ratings`, tested): the shopper rates a completed
+  order 1–5 stars with an optional note (filtered like chat), changeable for 14 days, one per order. Public pages show only
+  `RatingChip` ("★ 4.6 (23 ratings)" from 3 ratings, else "New shop"); notes go only to the shop (`/vendor-account/ratings`) and
+  staff (`/admin/ratings`, original before filtering). Staff with `canManageOrders` can hide/show a rating with a reason
+  (activity log); hidden ratings count nowhere. "Highest rated" sort uses real averages.
 - **Safety basics** (Dec 27, 2026): request limits in `src/lib/rateLimit.ts` (`LIMITS`, table `rate_limits`, hashed connection
   address or account id, fails open): sign-in and reset-code tries, sign-up, "Forgot password?", checkout per shopper,
   `/api/suggest`. Generous because mobile networks share addresses. Content-Security-Policy and Permissions-Policy in
@@ -129,7 +134,7 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 - Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS 4. Customer site, vendor dashboard and admin live in one app.
 - Drizzle ORM + libsql (SQLite locally). Own session-based auth (no Auth.js yet); Google sign-in for customers still to add.
 - Planned: Meilisearch behind a `SearchService` interface; SMS phone verification; real email, payment and ID-check providers.
-- Tests: Vitest (`npm test`) for logic in `src/lib` (129 tests). Add Playwright for the main flows.
+- Tests: Vitest (`npm test`) for logic in `src/lib` (135 tests). Add Playwright for the main flows.
 
 ## Non-negotiable rules
 
