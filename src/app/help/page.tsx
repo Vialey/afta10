@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { PolicyPage, QA } from "@/components/PolicyPage";
-import { AFTER_MIDNIGHT_CENTS, BASE_DELIVERY_CENTS, SERVICE_FEE_RATE } from "@/lib/fees";
-import { formatEC } from "@/lib/money";
+import { SERVICE_FEE_RATE } from "@/lib/fees";
 import { ACCEPT_WINDOW_MINUTES, CHAT_OPEN_HOURS_AFTER, MAX_HANDOFF_ATTEMPTS } from "@/lib/orderFlow";
 import { MIN_RATINGS_TO_SHOW, RATE_WINDOW_DAYS } from "@/lib/ratingRules";
 import { SUPPORT_EMAIL } from "@/lib/site";
@@ -30,14 +29,15 @@ export default function HelpPage() {
               </QA>
               <QA q="What does it cost?">
                 <p>
-                  You pay the shop&apos;s prices, plus a service fee of {Math.round(SERVICE_FEE_RATE * 100)}% of the items. Delivery is {formatEC(BASE_DELIVERY_CENTS)}, or{" "}
-                  {formatEC(BASE_DELIVERY_CENTS + AFTER_MIDNIGHT_CENTS)} after midnight. Pickup has no delivery fee. You see the full total before you order.
+                  You pay the shop&apos;s prices, plus a service fee of {Math.round(SERVICE_FEE_RATE * 100)}% of the items. Each shop sets its own delivery fee, which can depend on your
+                  area and can be a little more after midnight; the shop&apos;s page lists its fees. Pickup has no delivery fee. You see the exact total for your address before you
+                  order.
                 </p>
               </QA>
               <QA q="Why can't I order from a shop right now?">
                 <p>
                   Each shop sets its own hours, and can pause orders when it&apos;s busy. Closed or paused shops show &quot;Shop closed now&quot; and the time they open next. Some
-                  shops only do pickup or only delivery; the shop&apos;s page says which. For pickup orders, the shop&apos;s pickup spot appears on your order page once the
+                  shops only do pickup or only delivery, deliver only to some areas, or need a minimum order for delivery; the shop&apos;s page says which. For pickup orders, the shop&apos;s pickup spot appears on your order page once the
                   shop accepts.
                 </p>
               </QA>
@@ -144,7 +144,8 @@ export default function HelpPage() {
               <QA q="How do I set my hours?">
                 <p>
                   In your shop account, open &quot;Hours &amp; delivery&quot;. Choose open 24 hours, or set times for each day (closing after midnight is fine), and whether you do
-                  delivery, pickup or both. If you do pickup, write a pickup spot: shoppers see it only after you accept their order, and it needn&apos;t be your home
+                  delivery, pickup or both. For delivery, choose the areas you deliver to and your fee for each (or one fee everywhere), plus an optional minimum order and
+                  after-midnight extra. The delivery fee is yours. If you do pickup, write a pickup spot: shoppers see it only after you accept their order, and it needn&apos;t be your home
                   address. Use &quot;Pause orders&quot; when you&apos;re too busy.
                 </p>
               </QA>

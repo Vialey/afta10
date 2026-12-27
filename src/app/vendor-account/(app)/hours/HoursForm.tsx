@@ -2,10 +2,12 @@
 
 import { startTransition, useActionState, useState } from "react";
 import { FormMessage, type FormState } from "@/components/forms";
+import type { DeliveryPlan } from "@/lib/delivery";
 import { PICKUP_SPOT_MAX } from "@/lib/orderFlow";
 import { DAY_NAMES, minutesToTime } from "@/lib/shopHours";
 import type { WeeklyHours } from "@/lib/types";
 import { saveHours } from "./actions";
+import { DeliveryFields } from "./DeliveryFields";
 
 const input = "min-h-11 rounded-lg border border-line bg-white px-2 disabled:bg-paper disabled:text-mute";
 
@@ -14,16 +16,21 @@ export function HoursForm({
   offersDelivery,
   offersPickup,
   pickupSpot,
+  deliveryPlan,
+  deliveryChosen,
 }: {
   hours: WeeklyHours;
   offersDelivery: boolean;
   offersPickup: boolean;
   pickupSpot: string | null;
+  deliveryPlan: DeliveryPlan;
+  deliveryChosen: boolean;
 }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveHours, undefined);
   const [always, setAlways] = useState(hours === "always");
   const days = hours === "always" ? Array(7).fill({ open: 20 * 60, close: 27 * 60 }) : hours;
   const [pickup, setPickup] = useState(offersPickup);
+  const [delivery, setDelivery] = useState(offersDelivery);
   const [closed, setClosed] = useState<boolean[]>(days.map((d) => d === null));
   const e = state?.fieldErrors ?? {};
 
@@ -81,9 +88,10 @@ export function HoursForm({
 
       <h3 className="mt-2 mb-2 text-lg font-bold">How shoppers get their order</h3>
       <label className="flex min-h-11 items-center gap-3">
-        <input type="checkbox" name="delivery" defaultChecked={offersDelivery} className="h-5 w-5 accent-night" />
+        <input type="checkbox" name="delivery" checked={delivery} onChange={(ev) => setDelivery(ev.target.checked)} className="h-5 w-5 accent-night" />
         Delivery (you deliver to the shopper)
       </label>
+      {delivery && <DeliveryFields plan={deliveryPlan} chosen={deliveryChosen} errors={e} />}
       <label className="flex min-h-11 items-center gap-3">
         <input type="checkbox" name="pickup" checked={pickup} onChange={(ev) => setPickup(ev.target.checked)} className="h-5 w-5 accent-night" />
         Pickup (the shopper collects from you)

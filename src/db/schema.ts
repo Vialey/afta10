@@ -73,6 +73,11 @@ export const vendorProfiles = sqliteTable("vendor_profiles", {
    * this shop has accepted and not yet completed. See pickupSpotFor in src/lib/orderFlow.ts.
    */
   pickupSpot: text("pickup_spot"),
+  /**
+   * Where the shop delivers and its fees, as JSON (see src/lib/delivery.ts). Null: never chosen, so the old placeholder
+   * applies (every area, EC$5, +EC$3 after midnight) and the shop is reminded to choose.
+   */
+  deliveryPlan: text("delivery_plan"),
   /** "Pause orders": the shop is visible but takes no new orders until switched back on. */
   paused: integer("paused", { mode: "boolean" }).notNull().default(false),
   createdAt: createdAt(),

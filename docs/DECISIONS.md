@@ -54,3 +54,8 @@ Update this file whenever something is confirmed or changes.
 - Dec 26, 2026 (founder): the 15-minute accept window is confirmed. For pickup, each shop writes its own pickup spot
   (directions, not necessarily its street address), shown to the shopper only after the shop accepts and until the order is
   collected or cancelled. The street address stays private.
+- Dec 27, 2026 (founder approved): **delivery areas and fees are set by each shop** on "Hours & delivery": everywhere for one
+  fee, or ticked areas with a fee for each, plus an optional minimum order and after-midnight extra (midnight–6 a.m.). The
+  **delivery fee belongs to the shop**; Afta 10's 5% service fee is unchanged. Shops that never chose keep the old placeholder
+  (everywhere, EC$5, +EC$3 after midnight) and are reminded. Shoppers and new shops pick their town or district from a
+  **first list of areas** in `src/lib/areas.ts` (40 on St. Vincent, 5 in the Grenadines): the founder should check it.

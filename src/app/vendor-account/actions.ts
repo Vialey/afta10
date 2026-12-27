@@ -12,6 +12,7 @@ import { db, products, vendorProfiles } from "@/db";
 import { checkEmailCode, createUser, emailTaken, sendEmailCode, signIn } from "@/lib/auth/accounts";
 import { passwordProblem } from "@/lib/auth/password";
 import { changePassword, requestPasswordReset, resetPassword } from "@/lib/auth/passwords";
+import { canonicalArea } from "@/lib/areas";
 import { currentUser, endSession, startSession } from "@/lib/auth/session";
 import { requireVerifiedVendor } from "@/lib/vendor";
 import { isSwatchKey } from "@/lib/palette";
@@ -52,7 +53,7 @@ export async function signupVendor(_: FormState, f: FormData): Promise<FormState
     userId: user.id,
     businessName: input.businessName.trim(),
     addressLine: input.addressLine.trim(),
-    area: input.area.trim(),
+    area: canonicalArea(input.area) ?? input.area.trim(),
   });
   await startSession(user.id);
   const sent = await sendEmailCode(user);

@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Field, FormMessage, SubmitButton, type FormState } from "@/components/forms";
 import { useStore } from "@/store/AppStore";
+import { AreaSelect } from "@/components/AreaSelect";
 import { deleteAddress, makeDefaultAddress, saveAddress, saveCustomerDetails } from "./actions";
 
 export function DetailsForm({ name, phone }: { name: string; phone: string | null }) {
@@ -39,7 +40,7 @@ function AddressForm({ address, onDoneLabel }: { address?: Address; onDoneLabel:
       {address && <input type="hidden" name="id" value={address.id} />}
       <Field id={`label-${key}`} label="Name for this address" name="label" placeholder="Home, Work…" defaultValue={v.label ?? address?.label ?? ""} error={e.label} />
       <Field id={`line-${key}`} label="Street, house or building" name="line" autoComplete="street-address" defaultValue={v.line ?? address?.line ?? ""} error={e.line} required />
-      <Field id={`area-${key}`} label="Town or district" name="area" placeholder="e.g. Kingstown, Arnos Vale" defaultValue={v.area ?? address?.area ?? ""} error={e.area} required />
+      <AreaSelect id={`area-${key}`} label="Town or district" defaultValue={v.area ?? address?.area ?? ""} error={e.area} hint="Shops choose which areas they deliver to. Not listed? Choose the nearest one." />
       <Field id={`notes-${key}`} label="Directions for the driver (optional)" name="notes" placeholder="e.g. Blue gate opposite the church" defaultValue={v.notes ?? address?.notes ?? ""} error={e.notes} />
       <SubmitButton>{onDoneLabel}</SubmitButton>
     </form>

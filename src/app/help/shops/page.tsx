@@ -13,6 +13,7 @@ import {
   PICKUP_SPOT_MAX,
   VENDOR_REASONS,
 } from "@/lib/orderFlow";
+import { LATE_UNTIL_HOUR } from "@/lib/delivery";
 import { MIN_RATINGS_TO_SHOW, RATE_WINDOW_DAYS } from "@/lib/ratingRules";
 import { SUPPORT_EMAIL } from "@/lib/site";
 import { MAX_UPLOAD_BYTES } from "@/lib/storage";
@@ -196,7 +197,7 @@ export default function ShopGuidePage() {
         },
         {
           id: "hours",
-          title: "4. Set your hours, delivery and pickup",
+          title: "4. Set your hours, delivery areas and pickup",
           body: (
             <>
               <p>
@@ -211,6 +212,16 @@ export default function ShopGuidePage() {
                 <li>
                   Choose <b>Delivery</b> (you take the order to the shopper),{" "}
                   <b>Pickup</b> (the shopper collects from you), or both.
+                </li>
+                <li>
+                  For delivery, choose <b>where you deliver</b>: everywhere for
+                  one fee, or tick the areas you serve and set a fee for each
+                  (enter 0 for free delivery). You can also set a{" "}
+                  <b>smallest order</b> for delivery and an{" "}
+                  <b>extra after midnight</b> (until {LATE_UNTIL_HOUR} a.m.).
+                  The delivery fee is yours, and shoppers see it on your store
+                  page and at checkout. Shoppers in other areas can still choose
+                  pickup.
                 </li>
                 <li>
                   If you offer pickup, write a <b>pickup spot</b> (up to{" "}
@@ -229,7 +240,12 @@ export default function ShopGuidePage() {
                 <Shot
                   name="hours"
                   alt="The Hours and delivery page"
-                  caption="Hours, delivery or pickup, and your pickup spot."
+                  caption="Your hours, and how shoppers get their order."
+                />
+                <Shot
+                  name="delivery-areas"
+                  alt="Choosing delivery areas with a fee for each"
+                  caption="Tick the areas you deliver to and set a fee for each."
                 />
               </Shots>
             </>

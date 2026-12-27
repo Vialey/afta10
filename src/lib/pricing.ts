@@ -1,8 +1,8 @@
 // Prices a basket of real vendor products. Pure: the server loads products from the database and
 // passes them in, so the same rules are used for the cart preview and when the order is placed.
 // Fee amounts are PLACEHOLDERS until the founder confirms pricing (see docs/DECISIONS.md).
-import { AFTER_MIDNIGHT_CENTS, BASE_DELIVERY_CENTS, SERVICE_FEE_RATE } from "./fees";
-import { localParts } from "./hours";
+import { DEFAULT_PLAN, deliveryFee, type DeliveryPlan } from "./delivery";
+import { SERVICE_FEE_RATE } from "./fees";
 import type { Fulfilment } from "./types";
 
 export const MAX_QTY = 20;
@@ -26,6 +26,8 @@ export interface PricedProduct {
   shopOpen: boolean;
   shopLabel: string;
   offers: Fulfilment[];
+  /** Where the shop delivers and its fees (DEFAULT_PLAN if it never chose). */
+  delivery?: DeliveryPlan;
 }
 
 export interface VendorQuote {
@@ -34,6 +36,10 @@ export interface VendorQuote {
   lines: { productId: string; name: string; qty: number; priceCents: number }[];
   subtotalCents: number;
   deliveryFeeCents: number;
+  /** True when no address is chosen yet and the shop charges by area: the fee shown is its lowest ("from"). */
+  deliveryFeeFrom: boolean;
+  /** True when this shop won't deliver this order (area not served, under its minimum): the fee is 0 and the order is blocked. */
+  deliveryRefused: boolean;
   serviceFeeCents: number;
   totalCents: number;
   /** Why this shop's order can't be placed right now (closed, paused, no delivery…), or null. */
@@ -64,8 +70,12 @@ export function cleanBasket(lines: unknown): BasketLine[] {
   return [...merged.entries()].slice(0, MAX_LINES).map(([productId, qty]) => ({ productId, qty }));
 }
 
-/** One order per vendor: items, delivery fee (delivery only, extra after midnight), 5% service fee. */
-export function priceBasket(lines: BasketLine[], products: Map<string, PricedProduct>, fulfilment: Fulfilment, at: Date): Quote {
+/**
+ * One order per vendor: items, the shop's own delivery fee for `area` (delivery only, see delivery.ts), 5% service fee.
+ * area: the delivery address's town or district; undefined while no address is chosen (fees then show as "from").
+ */
+export function priceBasket(lines: BasketLine[], products: Map<string, PricedProduct>, fulfilment: Fulfilment, at: Date, area?: string | null): Quote {
+  const plans = new Map<string, DeliveryPlan>();
   const byVendor = new Map<string, VendorQuote>();
   const unavailable: Quote["unavailable"] = [];
   for (const line of lines) {
@@ -81,16 +91,30 @@ export function priceBasket(lines: BasketLine[], products: Map<string, PricedPro
           ? "This shop doesn't deliver: choose pickup, or remove its items."
           : "This shop doesn't do pickup: choose delivery, or remove its items."
         : null;
-    const q = byVendor.get(p.vendorId) ?? { vendorId: p.vendorId, vendorName: p.vendorName, lines: [], subtotalCents: 0, deliveryFeeCents: 0, serviceFeeCents: 0, totalCents: 0, problem: shopProblem };
+    const q = byVendor.get(p.vendorId) ?? { vendorId: p.vendorId, vendorName: p.vendorName, lines: [], subtotalCents: 0, deliveryFeeCents: 0, deliveryFeeFrom: false, deliveryRefused: false, serviceFeeCents: 0, totalCents: 0, problem: shopProblem };
+    plans.set(p.vendorId, p.delivery ?? DEFAULT_PLAN);
     q.lines.push({ productId: p.id, name: p.name, qty: line.qty, priceCents: p.priceCents });
     q.subtotalCents += p.priceCents * line.qty;
     byVendor.set(p.vendorId, q);
   }
-  const afterMidnight = localParts(at).minutes < 6 * 60;
   const orders = [...byVendor.values()].map((q) => {
-    const deliveryFeeCents = fulfilment === "delivery" ? BASE_DELIVERY_CENTS + (afterMidnight ? AFTER_MIDNIGHT_CENTS : 0) : 0;
+    let deliveryFeeCents = 0;
+    let deliveryFeeFrom = false;
+    let deliveryRefused = false;
+    let problem = q.problem;
+    if (fulfilment === "delivery") {
+      const plan = plans.get(q.vendorId) ?? DEFAULT_PLAN;
+      const fee = deliveryFee(plan, area, q.subtotalCents, at);
+      if (fee.ok) {
+        deliveryFeeCents = fee.feeCents;
+        deliveryFeeFrom = area === undefined && plan.everywhereCents === null;
+      } else {
+        deliveryRefused = true;
+        problem ??= fee.reason;
+      }
+    }
     const serviceFeeCents = Math.round(q.subtotalCents * SERVICE_FEE_RATE);
-    return { ...q, deliveryFeeCents, serviceFeeCents, totalCents: q.subtotalCents + deliveryFeeCents + serviceFeeCents };
+    return { ...q, problem, deliveryFeeCents, deliveryFeeFrom, deliveryRefused, serviceFeeCents, totalCents: q.subtotalCents + deliveryFeeCents + serviceFeeCents };
   });
   const shopIssue = orders.find((o) => o.problem);
   const problem =

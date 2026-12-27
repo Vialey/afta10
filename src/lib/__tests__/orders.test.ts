@@ -39,9 +39,9 @@ async function product(vendorId: string, priceCents: number, extra: Partial<{ in
   await db.db.insert(db.products).values({ id, vendorId, name: `Thing ${n}`, category: "groceries", priceCents, ...extra });
   return id;
 }
-async function address(userId: string) {
+async function address(userId: string, area = "Kingstown") {
   const id = `addr-${++n}`;
-  await db.db.insert(db.addresses).values({ id, userId, label: "Home", line: "12 Bay Street", area: "Kingstown", notes: "Blue gate", isDefault: true });
+  await db.db.insert(db.addresses).values({ id, userId, label: "Home", line: "12 Bay Street", area, notes: "Blue gate", isDefault: true });
   return id;
 }
 
@@ -203,6 +203,31 @@ describe("shop hours and options", () => {
     await set({ hours: '"always"', offersDelivery: false });
     expect(await tryOrder("delivery")).toMatchObject({ error: expect.stringMatching(/doesn't deliver/) });
     expect(await tryOrder("pickup")).toHaveProperty("ok", true);
+  });
+});
+
+describe("delivery areas", () => {
+  it("charges the shop's fee for the address's area and refuses areas it doesn't serve", async () => {
+    const { eq } = await import("drizzle-orm");
+    const [v, me] = [await shop(), await person("customer")];
+    const plan = { everywhereCents: null, fees: { Kingstown: 700, Bequia: 3000 }, minOrderCents: 1500, lateExtraCents: 0 };
+    await db.db.update(db.vendorProfiles).set({ deliveryPlan: JSON.stringify(plan) }).where(eq(db.vendorProfiles.userId, v.id));
+    const p = await product(v.id, 1000);
+    const [town, villa] = [await address(me.id, "Kingstown"), await address(me.id, "Villa")];
+    const order = async (qty: number, addressId: string, area: string) => {
+      const lines = [{ productId: p, qty }];
+      const { totalCents } = await ordersMod.quoteBasket(lines, "delivery", evening, area);
+      return ordersMod.placeOrders(me, { lines, fulfilment: "delivery", addressId, expectedTotalCents: totalCents }, evening);
+    };
+
+    expect(await order(1, town, "Kingstown")).toMatchObject({ error: expect.stringMatching(/at least/) });
+    expect(await order(2, villa, "Villa")).toMatchObject({ error: expect.stringMatching(/doesn't deliver to Villa/) });
+    // The fee comes from the saved address, not from what the browser says the area is.
+    expect(await order(2, villa, "Kingstown")).toMatchObject({ error: expect.stringMatching(/doesn't deliver to Villa/) });
+    const res = await order(2, town, "Kingstown");
+    expect(res).toHaveProperty("ok", true);
+    const [saved] = await ordersMod.customerOrders(me.id);
+    expect(saved.order).toMatchObject({ deliveryFeeCents: 700, totalCents: 2000 + 700 + 100 });
   });
 });
 

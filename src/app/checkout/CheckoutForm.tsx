@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { FulfilmentPicker } from "@/components/FulfilmentPicker";
 import { QuoteSummary } from "@/components/QuoteSummary";
@@ -24,8 +24,11 @@ function PlaceButton({ total }: { total: number }) {
 export function CheckoutForm({ addresses }: { addresses: Address[] }) {
   const { state, ready } = useStore();
   const [result, action] = useActionState<CheckoutState, FormData>(placeOrder, undefined);
+  // The delivery fee depends on the address's area, so the chosen address goes into the price check.
+  const [addressId, setAddressId] = useState(() => (addresses.find((a) => a.isDefault) ?? addresses[0])?.id ?? "");
+  const area = addresses.find((a) => a.id === addressId)?.area;
   // After a refused order (e.g. a price changed), ask the server for fresh prices.
-  const { quote, failed } = useQuote(state.basket, state.fulfilment, ready, result?.at ?? 0);
+  const { quote, failed } = useQuote(state.basket, state.fulfilment, ready, result?.at ?? 0, state.fulfilment === "delivery" ? area : undefined);
   const delivery = state.fulfilment === "delivery";
 
   if (ready && !state.basket.length)
@@ -61,7 +64,7 @@ export function CheckoutForm({ addresses }: { addresses: Address[] }) {
               <legend className="sr-only">Delivery address</legend>
               {addresses.map((a) => (
                 <label key={a.id} className="mb-2 flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-line p-3 has-[:checked]:border-night">
-                  <input type="radio" name="addressId" value={a.id} defaultChecked={a.isDefault} required className="mt-1 h-5 w-5 accent-night" />
+                  <input type="radio" name="addressId" value={a.id} checked={a.id === addressId} onChange={() => setAddressId(a.id)} required className="mt-1 h-5 w-5 accent-night" />
                   <span>
                     <b>{a.label}</b>
                     <span className="block">{a.line}, {a.area}</span>
@@ -107,7 +110,7 @@ export function CheckoutForm({ addresses }: { addresses: Address[] }) {
         <QuoteSummary quote={quote} fulfilment={state.fulfilment} />
         {quote.problem && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">{quote.problem}</p>}
         {!blocked && !(delivery && addresses.length === 0) && <PlaceButton total={quote.totalCents} />}
-        <p className="mt-3 text-xs text-mute">Fees are placeholders until pricing is confirmed.</p>
+        <p className="mt-3 text-xs text-mute">Each shop sets its own delivery fee. The service fee is a placeholder until pricing is confirmed.</p>
       </aside>
     </form>
   );

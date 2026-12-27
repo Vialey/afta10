@@ -1,4 +1,5 @@
 // Checks for sign-up and product forms. Pure functions so they can be tested.
+import { canonicalArea } from "./areas";
 import { CATEGORIES } from "./data";
 import { isSwatchKey } from "./palette";
 
@@ -32,7 +33,7 @@ export function checkVendorSignup(v: VendorSignup, today: string): Partial<Recor
   else if (ageOn(v.dateOfBirth, today) > 110) e.dateOfBirth = "Check your date of birth.";
   if (v.businessName.trim().length < 2) e.businessName = "Enter your business name.";
   if (v.addressLine.trim().length < 5) e.addressLine = "Enter the street address where the business operates.";
-  if (v.area.trim().length < 2) e.area = "Enter the town or district.";
+  if (!canonicalArea(v.area)) e.area = "Choose your town or district from the list.";
   if (!v.agree) e.agree = "You need to agree to the vendor terms.";
   return e;
 }
@@ -83,8 +84,7 @@ export function checkAddress(a: AddressInput): Partial<Record<keyof AddressInput
   if (a.label.trim().length > 30) e.label = "Keep the name short, e.g. Home or Work.";
   if (a.line.trim().length < 5) e.line = "Enter the street, house or building.";
   else if (a.line.trim().length > 120) e.line = "That address is too long.";
-  if (a.area.trim().length < 2) e.area = "Enter the town or district.";
-  else if (a.area.trim().length > 60) e.area = "That's too long for a town or district.";
+  if (!canonicalArea(a.area)) e.area = "Choose your town or district from the list. Not listed? Choose the nearest one.";
   if (a.notes.trim().length > 200) e.notes = "Keep directions under 200 characters.";
   return e;
 }

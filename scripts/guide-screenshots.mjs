@@ -86,6 +86,7 @@ async function saveBetween(page, name, first, last) {
   await save(shop, "product-new", heading(shop, "Add a product"), { maxHeight: 900 });
   await shop.goto(B + "/vendor-account/hours");
   await save(shop, "hours", heading(shop, /Hours & delivery/), { maxHeight: 900 });
+  await save(shop, "delivery-areas", shop.locator("fieldset", { hasText: "Where you deliver" }), { maxHeight: 760 });
 
   // 5. Never miss an order: the alert and notification boxes at the top of the shop account
   await shop.goto(B + "/vendor-account/orders");

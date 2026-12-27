@@ -69,7 +69,7 @@ export default function CartPage() {
         {quote.orders.length > 0 && !quote.problem ? (
           <Link href="/checkout" className="mt-4 flex min-h-12 items-center justify-center rounded-lg bg-sun font-semibold text-night hover:bg-sun-dark">Checkout</Link>
         ) : null}
-        <p className="mt-3 text-xs text-mute">Fees are placeholders until pricing is confirmed. Prices are checked again when you order.</p>
+        <p className="mt-3 text-xs text-mute">Each shop sets its own delivery fee. The service fee is a placeholder until pricing is confirmed. Prices are checked again when you order.</p>
       </aside>
     </div>
   );
