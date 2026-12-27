@@ -111,8 +111,8 @@ Two layers live side by side:
   Vercel Blob store on the live site (`photoStoreConnected()`: `BLOB_READ_WRITE_TOKEN` plus the permanent database), otherwise in
   `storage/uploads/` (or `/tmp` on Vercel). Replaced photos and logos are deleted (`deleteImage`).
 - Scripts: `npm run setup` (migrate + demo data), `npm run master:create`, `npm run db:generate` after schema changes.
-- **Vercel previews** (`VERCEL_ENV=preview`): use ONLY their own shared test database, connected in Vercel with the prefix
-  `PREVIEW_TURSO` (`PREVIEW_TURSO_DATABASE_URL`/`PREVIEW_TURSO_AUTH_TOKEN`, `previewDatabase()` in `src/lib/env.ts`); the live
+- **Vercel previews** (`VERCEL_ENV=preview`): use ONLY their own shared test database, Turso `afta10-preview`, connected in Vercel
+  for Preview with Connection Name `PREVIEW` (`PREVIEW_TURSO_DATABASE_URL`/`PREVIEW_TURSO_AUTH_TOKEN`, `previewDatabase()` in `src/lib/env.ts`); the live
   `TURSO_*`/`DATABASE_*` settings are never read on previews, even though Vercel shares them with Preview, and a test address
   equal to the live one is refused. Migrations run at the preview build; `src/instrumentation.ts` adds missing demo accounts.
   The master sees "Reset test data" on `/admin` (`resetTestDatabase` in `src/lib/testDatabase.ts`, preview + test database

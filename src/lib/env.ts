@@ -15,7 +15,7 @@ export function configuredDatabase(): { url: string; authToken?: string } | null
   // Safety: preview links (unmerged changes) NEVER read the live database's settings (DATABASE_* / TURSO_*), even
   // when Vercel shares them with Preview. Otherwise a preview could add the public demo accounts, or run an unmerged
   // table change, on the live site's database. Previews use only their own test database, connected in Vercel with
-  // the prefix PREVIEW_TURSO (PREVIEW_TURSO_DATABASE_URL / PREVIEW_TURSO_AUTH_TOKEN); without it, a temporary one.
+  // Connection Name PREVIEW (PREVIEW_TURSO_DATABASE_URL / PREVIEW_TURSO_AUTH_TOKEN); without it, a temporary one.
   if (process.env.VERCEL_ENV === "preview") return previewDatabase();
   const url = (process.env.DATABASE_URL || process.env.TURSO_DATABASE_URL || "").trim();
   if (!url) return null;
