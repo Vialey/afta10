@@ -102,6 +102,11 @@ Two layers live side by side:
   them with `resolveChoices` and sets aside lines whose choices don't work. Orders keep a copy (`order_items.options_label`,
   `choice_ids`), shown to shopper, shop and staff; Order again reuses them while they still exist. `AddToCart` opens the
   choices panel when a product has choices.
+- **Shop checklist** (Dec 27, 2026; rules in `src/lib/shopChecklist.ts` pure, tested; facts loaded by `src/lib/shopReadiness.ts`):
+  "Getting started" at the top of the shop account (`ShopChecklist`, replaces the old one-at-a-time reminders): email,
+  approval, logo, 3 products with their own photos, hours, delivery areas / pickup spot (only what the shop offers), and
+  order alerts (recommended: phone notifications from the server, or sound alerts from this device's `SOUND_KEY`). Every tick
+  comes from saved data. Folds to "Your shop is ready for orders" when done. Staff see the same list as "Ready?" on `/admin`.
 - Public vendor store: `/store/[id]` (only approved + active). Home page shows a shelf of approved vendors' products.
 - **Real search** (`src/lib/liveSearch.ts`, tested): `/search`, category pages and the header suggestions (`/api/suggest`) include
   real products from approved, active shops (listed and in stock), scored in memory with the sample search rules (`scoreText`,
@@ -179,7 +184,7 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 - Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS 4. Customer site, vendor dashboard and admin live in one app.
 - Drizzle ORM + libsql (SQLite locally). Own session-based auth (no Auth.js yet); Google sign-in for customers still to add.
 - Planned: Meilisearch behind a `SearchService` interface; SMS phone verification; real email, payment and ID-check providers.
-- Tests: Vitest (`npm test`) for logic in `src/lib` (185 tests). Playwright browser tests for the main journeys in `e2e/`
+- Tests: Vitest (`npm test`) for logic in `src/lib` (191 tests). Playwright browser tests for the main journeys in `e2e/`
   (shop, shopper with the shop on a second phone, master; config `playwright.config.ts`, steps in `e2e/helpers.ts`):
   `npm run e2e:fresh` (new demo database, build, run) or `npm run e2e` against a running build on port 3311. They share
   one demo database, run one at a time, and must leave it usable for each other (e.g. put changed fees back).

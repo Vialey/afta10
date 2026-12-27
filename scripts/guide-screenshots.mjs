@@ -76,6 +76,7 @@ async function saveBetween(page, name, first, last) {
   await shop.fill("input[name=password]", "vendor-demo-2026");
   await shop.getByRole("button", { name: "Sign in" }).click();
   await shop.waitForURL((u) => u.pathname === "/vendor-account");
+  await save(shop, "checklist", shop.locator("section[aria-labelledby=getting-started]"), { maxHeight: 900 });
 
   // 2. Shop look, 3. products, 4. hours
   await shop.goto(B + "/vendor-account/store");

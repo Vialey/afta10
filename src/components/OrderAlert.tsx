@@ -10,7 +10,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 
 const CHECK_SECONDS = 15;
 const REMIND_SECONDS = 30;
-const SOUND_KEY = "afta10-order-sound";
+export const SOUND_KEY = "afta10-order-sound";
 
 type Sound = "on" | "off" | null;
 const Ctx = createContext<{ waiting: number; chats: string[]; sound: Sound; enableSound: () => void; mute: () => void }>({

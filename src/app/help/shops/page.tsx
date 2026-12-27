@@ -126,12 +126,24 @@ export default function ShopGuidePage() {
                   <b>Wait for approval.</b> Afta 10 checks every new shop before
                   shoppers can see it. You can add products while you wait.
                 </li>
+                <li>
+                  Follow the <b>Getting started</b> checklist at the top of your
+                  shop account. Each item ticks itself once it&apos;s saved; tap
+                  one to go straight to it. When everything is done it says{" "}
+                  <b>Your shop is ready for orders</b>. The Afta 10 team sees
+                  the same list, so we know when to help.
+                </li>
               </Steps>
               <Shots>
                 <Shot
                   name="signup"
                   alt="The Sell on Afta 10 sign-up form"
                   caption="The sign-up form. Your business name is what shoppers see."
+                />
+                <Shot
+                  name="checklist"
+                  alt="The Getting started checklist with some items ticked"
+                  caption="Getting started: what's done and what's left."
                 />
               </Shots>
             </>
@@ -180,9 +192,9 @@ export default function ShopGuidePage() {
                 </li>
                 <li>
                   When something sells out, tap <b>Mark sold out</b> under it in
-                  your Products list; tap <b>Back in stock</b> when it&apos;s back.
-                  Use <b>Edit</b> to change the price. <b>Remove</b> takes a
-                  product off your shop.
+                  your Products list; tap <b>Back in stock</b> when it&apos;s
+                  back. Use <b>Edit</b> to change the price. <b>Remove</b> takes
+                  a product off your shop.
                 </li>
               </Steps>
               <Tip>
