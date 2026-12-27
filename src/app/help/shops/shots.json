@@ -1,0 +1,50 @@
+{
+  "signup": {
+    "width": 390,
+    "height": 820
+  },
+  "store": {
+    "width": 390,
+    "height": 760
+  },
+  "products": {
+    "width": 390,
+    "height": 700
+  },
+  "product-new": {
+    "width": 390,
+    "height": 900
+  },
+  "hours": {
+    "width": 390,
+    "height": 900
+  },
+  "alerts": {
+    "width": 390,
+    "height": 334
+  },
+  "handoff-code": {
+    "width": 390,
+    "height": 180
+  },
+  "order-new": {
+    "width": 390,
+    "height": 421
+  },
+  "order-accepted": {
+    "width": 390,
+    "height": 521
+  },
+  "order-complete": {
+    "width": 390,
+    "height": 461
+  },
+  "chat": {
+    "width": 390,
+    "height": 395
+  },
+  "dashboard": {
+    "width": 390,
+    "height": 527
+  }
+}

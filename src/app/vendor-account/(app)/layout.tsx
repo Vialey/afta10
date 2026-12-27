@@ -15,6 +15,7 @@ const NAV = [
   ["/vendor-account/ratings", "Ratings"],
   ["/vendor-account/store", "Store look"],
   ["/vendor-account/password", "Password"],
+  ["/help/shops", "Guide"],
 ] as const;
 
 export default async function VendorAccountLayout({ children }: { children: React.ReactNode }) {

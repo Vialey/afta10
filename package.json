@@ -14,7 +14,8 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed-demo.ts",
     "master:create": "tsx --env-file-if-exists=.env.local scripts/create-master.ts",
-    "setup": "npm run db:migrate && npm run db:seed"
+    "setup": "npm run db:migrate && npm run db:seed",
+    "guide:shots": "node scripts/guide-screenshots.mjs http://localhost:3311"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",

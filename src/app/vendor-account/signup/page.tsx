@@ -22,7 +22,8 @@ export default function VendorSignup() {
     <AuthCard badge="Vendor account" title="Sell on Afta 10">
       <p className="mb-5 text-mute">
         Create your vendor account. Each email address can only have one
-        account.
+        account. New here? Read the{" "}
+        <Link href="/help/shops" className="font-semibold underline">shop guide</Link> first.
       </p>
       <FormMessage state={state} />
       <form action={action} noValidate>
