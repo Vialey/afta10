@@ -1,4 +1,5 @@
 import "server-only";
+import { pushToUser } from "@/lib/push";
 // Real orders: quoting a basket and placing orders, always with prices read from the database here,
 // never from the browser. Payment is "pretend" until a payment provider is chosen: no money moves.
 import { randomInt, randomUUID } from "node:crypto";
@@ -114,7 +115,10 @@ export async function placeOrders(
       await tx.insert(orderItems).values(o.lines.map((l) => ({ id: randomUUID(), orderId, productId: l.productId, name: l.name, qty: l.qty, priceCents: l.priceCents })));
     }
   });
-  for (const [i, o] of quote.orders.entries()) await notifyUser(o.vendorId, newOrderEmail(orderIds[i], ACCEPT_WINDOW_MINUTES, siteUrl()));
+  for (const [i, o] of quote.orders.entries()) {
+    await notifyUser(o.vendorId, newOrderEmail(orderIds[i], ACCEPT_WINDOW_MINUTES, siteUrl()));
+    await pushToUser(o.vendorId, { kind: "shop-new-order", orderId: orderIds[i] });
+  }
   return { ok: true, checkoutId, orderIds };
 }
 
@@ -129,7 +133,11 @@ export async function expireStaleOrders(now = new Date()) {
     .set({ status: "cancelled", cancelledAt: now, cancelledBy: "system", cancelReason: "The shop didn't accept the order in time." })
     .where(and(eq(orders.status, "placed"), lte(orders.placedAt, cutoff)))
     .returning({ id: orders.id, customerId: orders.customerId });
-  for (const o of expired) if (o.customerId) await notifyUser(o.customerId, orderUpdateEmail(o.id, "cancelled", siteUrl()));
+  for (const o of expired) {
+    if (!o.customerId) continue;
+    await notifyUser(o.customerId, orderUpdateEmail(o.id, "cancelled", siteUrl()));
+    await pushToUser(o.customerId, { kind: "shopper-update", orderId: o.id, status: "cancelled" });
+  }
 }
 
 /** Moves an order on only if it is still in the status we read, so two clicks can't both succeed. */
@@ -178,7 +186,10 @@ export async function vendorOrderStep(
   }
   if (!(await moveOrder(o, set))) return { error: "This order changed just now. The page has been refreshed." };
 
-  if (o.customerId && (to === "accepted" || to === "ready" || to === "cancelled")) await notifyUser(o.customerId, orderUpdateEmail(o.id, to, siteUrl()));
+  if (o.customerId && (to === "accepted" || to === "ready" || to === "cancelled")) {
+    await notifyUser(o.customerId, orderUpdateEmail(o.id, to, siteUrl()));
+    await pushToUser(o.customerId, { kind: "shopper-update", orderId: o.id, status: to });
+  }
   const notices: Record<VendorAction, string> = {
     accept: "Order accepted. The shopper has been told.",
     decline: "Order declined. The shopper has been told.",
@@ -196,6 +207,7 @@ export async function shopperCancel(customer: Pick<User, "id">, orderId: string,
   if (!o) return { error: "That order wasn't found." };
   if (!shopperCanCancel(o.status)) return { error: "The shop has already accepted this order, so it can't be cancelled here." };
   if (!(await moveOrder(o, { status: "cancelled", cancelledAt: now, cancelledBy: "customer", cancelReason: "You cancelled the order." }))) return { error: "This order changed just now." };
+  await pushToUser(o.vendorId, { kind: "shop-cancelled", orderId: o.id });
   return { ok: true, notice: "Your order was cancelled. No money was taken." };
 }
 

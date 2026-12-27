@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { and, asc, count, eq, gt, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import { db, orderMessages, orders, users, vendorProfiles, type User } from "@/db";
 import { filterMessage } from "@/lib/chatFilter";
+import { pushToUser } from "@/lib/push";
 import { chatLocked, MAX_MESSAGE_LENGTH, MAX_MESSAGES_PER_MINUTE } from "@/lib/orderFlow";
 
 export const HIDDEN_NOTE = "Contact details were hidden. Keep all contact on Afta 10: deals made outside Afta 10 lose buyer protection.";
@@ -86,6 +87,9 @@ export async function sendChat(user: Pick<User, "id" | "role">, orderId: string,
   }
   // Sending counts as reading: the sender has seen everything up to now.
   await db.update(orders).set(a.side === "customer" ? { customerReadAt: new Date(now.getTime() + 2) } : { vendorReadAt: new Date(now.getTime() + 2) }).where(eq(orders.id, orderId));
+  // Tell the other side's phone (at most one per order every 2 minutes; never the message text).
+  if (a.side === "customer") await pushToUser(a.order.vendorId, { kind: "shop-message", orderId });
+  else if (a.order.customerId) await pushToUser(a.order.customerId, { kind: "shopper-message", orderId });
   return { ok: true, hidden: f.flagged };
 }
 

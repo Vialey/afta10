@@ -151,6 +151,9 @@ Ask the founder before adding any paid service.
    **Real search** (approved Dec 26, 2026): search, category pages and search suggestions include real shops' products
    (open first, local words understood); staff see "Searches with no results" (words and times only). No paid service:
    searched in memory, fine for a small catalogue; move to Meilisearch when there are thousands of listings.
+   **Phone notifications** (approved Dec 27, 2026): orders and messages notify phones even when Afta 10 is closed (order
+   number only). Free; adds the `web-push` library. The signing keys were meant to go into Vercel settings, but the site
+   now makes and keeps its own in the database instead, so nobody ever handles them. Emails continue as the backup.
    **Home-screen app** (approved Dec 27, 2026): installable web app (icon, full screen, offline page), no app store.
    Install card in the shop account and on "Your orders"; Help centre explains iPhone and Android steps.
    **Shop ratings** (approved Dec 27, 2026): 1–5 stars after a completed order (14 days to change), public average from 3

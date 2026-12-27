@@ -4,7 +4,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { and, eq, gt } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { db, sessions, users, type User } from "@/db";
+import { db, pushSubscriptions, sessions, users, type User } from "@/db";
 
 const COOKIE = "afta10_session";
 const DAYS = 30;
@@ -27,12 +27,22 @@ export async function startSession(userId: string) {
 export async function endSession() {
   const jar = await cookies();
   const token = jar.get(COOKIE)?.value;
-  if (token) await db.delete(sessions).where(eq(sessions.tokenHash, hashToken(token)));
+  if (token) {
+    await db.delete(pushSubscriptions).where(eq(pushSubscriptions.sessionHash, hashToken(token)));
+    await db.delete(sessions).where(eq(sessions.tokenHash, hashToken(token)));
+  }
   jar.delete(COOKIE);
+}
+
+/** Hash of the current sign-in session (ties a device's notifications to it), or null when signed out. */
+export async function currentSessionHash(): Promise<string | null> {
+  const token = (await cookies()).get(COOKIE)?.value;
+  return token ? hashToken(token) : null;
 }
 
 /** Signs a user out everywhere (used when an account is blocked or removed). */
 export async function endAllSessions(userId: string) {
+  await db.delete(pushSubscriptions).where(eq(pushSubscriptions.userId, userId));
   await db.delete(sessions).where(eq(sessions.userId, userId));
 }
 

@@ -22,7 +22,8 @@ export default function PrivacyPage() {
               </p>
               <p>
                 <b>Everyone:</b> sign-in records (so you stay signed in, and to stop break-ins) and a record of actions Afta 10 staff take on accounts and orders.
-                To stop break-in attempts and floods of requests, we count requests per connection for up to a day, storing the connection address only in scrambled
+                If you turn on phone notifications, we keep your browser&apos;s delivery address for them until you turn them off or sign out on that device;
+                notifications show only an order number. To stop break-in attempts and floods of requests, we count requests per connection for up to a day, storing the connection address only in scrambled
                 form. Searches that find nothing in real shops are counted (only the words and the time, never who searched), so we know which shops to bring on.
               </p>
               <p>

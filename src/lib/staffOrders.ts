@@ -9,6 +9,7 @@ import { orderUpdateEmail, shopOrderCancelledEmail } from "@/lib/emails";
 import { siteUrl } from "@/lib/env";
 import { attentionReasons, OPEN_STATUSES, STAFF_CANCEL_REASONS } from "@/lib/orderFlow";
 import { expireStaleOrders, notifyUser } from "@/lib/orders";
+import { pushToUser } from "@/lib/push";
 
 export type DeskFilter = "attention" | "open" | "finished" | "all";
 
@@ -143,5 +144,7 @@ export async function staffCancelOrder(
   await db.insert(auditLog).values({ id: randomUUID(), actorId: actor.id, action: "order_cancelled", targetId: o.vendorId, details: `Order #${o.id.slice(0, 6).toUpperCase()}: ${finalReason}` });
   if (o.customerId) await notifyUser(o.customerId, orderUpdateEmail(o.id, "cancelled", siteUrl()));
   await notifyUser(o.vendorId, shopOrderCancelledEmail(o.id, siteUrl()));
+  if (o.customerId) await pushToUser(o.customerId, { kind: "shopper-update", orderId: o.id, status: "cancelled" });
+  await pushToUser(o.vendorId, { kind: "shop-cancelled", orderId: o.id });
   return { ok: true, notice: "Order cancelled. The shopper and the shop have been emailed." };
 }

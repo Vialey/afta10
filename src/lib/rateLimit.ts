@@ -25,6 +25,10 @@ export const LIMITS = {
   order: { max: 20, windowMs: 60 * MIN },
   /** Search-box suggestion requests from one connection. */
   suggest: { max: 120, windowMs: 1 * MIN },
+  /** Phone notifications for chat messages: at most one per order and side every 2 minutes (src/lib/push.ts). */
+  pushChat: { max: 1, windowMs: 2 * MIN },
+  /** Turning notifications on from one account (stops a script filling the table). */
+  pushSubscribe: { max: 20, windowMs: 60 * MIN },
   /** Error alert emails of one kind (src/lib/errorAlerts.ts). */
   alert: { max: 1, windowMs: 15 * MIN },
   /** Error alert emails of all kinds together, so a bad hour can't flood the inbox. */

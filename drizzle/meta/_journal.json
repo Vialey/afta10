@@ -85,6 +85,13 @@
       "when": 1798331274790,
       "tag": "0011_ratings",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1798333107882,
+      "tag": "0012_push_notifications",
+      "breakpoints": true
     }
   ]
 }

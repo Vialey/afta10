@@ -53,7 +53,7 @@ Two layers live side by side:
 - **New-order alert** (`src/components/OrderAlert.tsx`, in the vendor account frame): checks `/api/vendor/waiting-orders` every
   15 s; a new order plays a browser-made chime (only after the vendor taps "Turn on sound alerts", remembered per device), vibrates
   Android phones, flashes the tab title and badges "Orders"; the chime repeats every 30 s while an order waits. Works only while
-  the vendor account is open; otherwise the new-order email. Push notifications / SMS later.
+  the vendor account is open; otherwise phone notifications (if turned on) and the new-order email. SMS later.
 - **Order chat** (`src/lib/chat.ts`, `/api/orders/[id]/chat`, `OrderChatBox`): only the order's shopper and shop; every message
   goes through `filterMessage()`; `original` (unfiltered) is staff-only (`/admin/messages`) and must never be returned to the
   other side. Locks 24 h after the order finishes; 500 chars; 10 messages a minute. Unread badges via `customerReadAt` /
@@ -89,7 +89,14 @@ Two layers live side by side:
   `node scripts/make-app-icons.mjs`). `public/sw.js` only shows `public/offline.html` when a page can't load; it stores
   nothing else, so prices, orders and private pages always come from the server. `AppSetup` (root layout) registers it in
   production; `InstallApp` card (shop account frame, `/orders`) offers Chrome's install prompt or iPhone steps, hides once
-  installed or after "No thanks". Phone notifications for orders can build on this later.
+  installed or after "No thanks".
+- **Phone notifications** (Dec 27, 2026; `src/lib/push.ts`, wording in `src/lib/pushMessages.ts`, `/api/push`, `PushToggle`,
+  `public/sw.js` push handler, tested): Web Push via the `web-push` library, free. Shops: new order, cancelled, new message;
+  shoppers: accepted, ready, cancelled, new message (chat at most 1 per order per 2 min). Lock-screen text is the order number
+  only. Devices (`push_subscriptions`) are tied to the sign-in session: sign-out, password change/reset and blocking remove
+  them; dead devices (404/410) are forgotten; 5 s send timeout so orders never wait. Signing keys are made by the site and
+  kept in `app_secrets` (nobody copies them); `VAPID_*` env vars override; `PUSH_NOTIFICATIONS=off` switches it off. Email
+  stays the reliable copy. iPhone needs the home-screen app first.
 - **Safety basics** (Dec 27, 2026): request limits in `src/lib/rateLimit.ts` (`LIMITS`, table `rate_limits`, hashed connection
   address or account id, fails open): sign-in and reset-code tries, sign-up, "Forgot password?", checkout per shopper,
   `/api/suggest`. Generous because mobile networks share addresses. Content-Security-Policy and Permissions-Policy in
@@ -139,7 +146,7 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 - Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS 4. Customer site, vendor dashboard and admin live in one app.
 - Drizzle ORM + libsql (SQLite locally). Own session-based auth (no Auth.js yet); Google sign-in for customers still to add.
 - Planned: Meilisearch behind a `SearchService` interface; SMS phone verification; real email, payment and ID-check providers.
-- Tests: Vitest (`npm test`) for logic in `src/lib` (137 tests). Add Playwright for the main flows.
+- Tests: Vitest (`npm test`) for logic in `src/lib` (146 tests). Add Playwright for the main flows.
 
 ## Non-negotiable rules
 
