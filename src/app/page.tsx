@@ -59,6 +59,8 @@ export default async function HomePage() {
                   name={product.name}
                   disabled={!product.inStock}
                   closed={!shop.open}
+                  options={product.options}
+                  priceCents={product.priceCents}
                 />
                 <Link
                   href={`/store/${profile.userId}`}

@@ -82,7 +82,10 @@ export default async function StaffOrderPage({ params, searchParams }: { params:
         <h3 className="mb-2 text-lg font-bold">Items</h3>
         {items.map((it) => (
           <div key={it.id} className="flex justify-between border-t border-line py-2">
-            <span>{it.qty} × {it.name}</span>
+            <span>
+              {it.qty} × {it.name}
+              {it.optionsLabel && <span className="block text-sm text-mute">{it.optionsLabel}</span>}
+            </span>
             <span>{formatEC(it.qty * it.priceCents)}</span>
           </div>
         ))}

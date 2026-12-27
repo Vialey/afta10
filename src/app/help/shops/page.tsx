@@ -171,6 +171,14 @@ export default function ShopGuidePage() {
                 </li>
                 <li>Add a photo: JPEG, PNG or WebP, up to {mb} MB.</li>
                 <li>
+                  Sizes, flavours or extras? Under <b>Choices</b>, add a group
+                  like &quot;Size&quot; (pick one) or &quot;Extras&quot; (pick
+                  any), with an extra price for each choice if it costs more.
+                  Tick <b>Shopper must choose</b> for things like size. Untick{" "}
+                  <b>In stock</b> on a single choice when it runs out. You see
+                  the choices on every order.
+                </li>
+                <li>
                   When something sells out, tap <b>Mark sold out</b> under it in
                   your Products list; tap <b>Back in stock</b> when it&apos;s back.
                   Use <b>Edit</b> to change the price. <b>Remove</b> takes a
@@ -186,6 +194,11 @@ export default function ShopGuidePage() {
                   name="product-new"
                   alt="The Add a product form"
                   caption="Adding a product."
+                />
+                <Shot
+                  name="product-choices"
+                  alt="Choices for a roti: Size (Regular, Large +EC$5) and Extras"
+                  caption="Choices: a size the shopper must pick, and optional extras."
                 />
                 <Shot
                   name="products"

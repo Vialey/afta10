@@ -94,6 +94,13 @@ Two layers live side by side:
   `/admin/download/[kind]`, builders in `src/lib/exports.ts`, CSV rules in `src/lib/csv.ts`, tested): shops, products, orders,
   ratings; master only, each download in the activity log. Never put passwords, codes, hand-off codes, shoppers' addresses or
   surnames, or unfiltered text in a download; cells starting with = + - @ are escaped so they can't run as formulas.
+- **Product choices** (Dec 27, 2026; `src/lib/productOptions.ts` pure, tested): up to 3 groups per product ("pick one" or
+  "pick any up to N", optional "must choose"), each choice with an extra price and its own in-stock tick
+  (`products.options` JSON, edited with `OptionsEditor` in the product form, checked by `checkOptionsForm`, ids kept across
+  edits). Cart lines carry only the ticked choice ids (`BasketLine.choices`, one line per `lineKey`); `priceBasket` prices
+  them with `resolveChoices` and sets aside lines whose choices don't work. Orders keep a copy (`order_items.options_label`,
+  `choice_ids`), shown to shopper, shop and staff; Order again reuses them while they still exist. `AddToCart` opens the
+  choices panel when a product has choices.
 - Public vendor store: `/store/[id]` (only approved + active). Home page shows a shelf of approved vendors' products.
 - **Real search** (`src/lib/liveSearch.ts`, tested): `/search`, category pages and the header suggestions (`/api/suggest`) include
   real products from approved, active shops (listed and in stock), scored in memory with the sample search rules (`scoreText`,
@@ -171,7 +178,7 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 - Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS 4. Customer site, vendor dashboard and admin live in one app.
 - Drizzle ORM + libsql (SQLite locally). Own session-based auth (no Auth.js yet); Google sign-in for customers still to add.
 - Planned: Meilisearch behind a `SearchService` interface; SMS phone verification; real email, payment and ID-check providers.
-- Tests: Vitest (`npm test`) for logic in `src/lib` (175 tests). Add Playwright for the main flows.
+- Tests: Vitest (`npm test`) for logic in `src/lib` (184 tests). Add Playwright for the main flows.
 
 ## Non-negotiable rules
 

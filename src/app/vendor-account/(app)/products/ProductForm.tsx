@@ -6,7 +6,9 @@ import { ColorPicker } from "@/components/ColorPicker";
 import { Field, FormMessage, SubmitButton, type FormState } from "@/components/forms";
 import { ProductTile } from "@/components/ProductTile";
 import { CATEGORIES } from "@/lib/data";
+import { parseOptions, toRawGroups } from "@/lib/productOptions";
 import { saveProduct } from "../../actions";
+import { OptionsEditor } from "./OptionsEditor";
 
 export interface EditableProduct {
   id?: string;
@@ -17,6 +19,8 @@ export interface EditableProduct {
   color: string | null;
   photoPath: string | null;
   inStock: boolean;
+  /** Stored choices JSON (products.options). */
+  options?: string | null;
 }
 
 export function ProductForm({ product, storeColor }: { product: EditableProduct; storeColor: string }) {
@@ -106,6 +110,7 @@ export function ProductForm({ product, storeColor }: { product: EditableProduct;
           storeColor={storeColor}
           onChange={(key) => setPreview((p) => ({ ...p, color: key === "store" ? null : key }))}
         />
+        <OptionsEditor initial={toRawGroups(parseOptions(product.options))} error={e.options} />
         <label className="mb-5 flex items-center gap-3 text-sm font-semibold">
           <input type="checkbox" name="inStock" defaultChecked={d.inStock} className="h-5 w-5 accent-night" onChange={(ev) => setPreview((p) => ({ ...p, inStock: ev.target.checked }))} />
           In stock

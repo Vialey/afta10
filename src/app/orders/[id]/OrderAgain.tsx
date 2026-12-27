@@ -19,7 +19,7 @@ export function OrderAgain({ orderId }: { orderId: string }) {
     start(async () => {
       const r = await orderAgain(orderId);
       if ("error" in r) return setNote({ error: r.error });
-      for (const l of r.lines) addToBasket(l.productId, l.qty);
+      for (const l of r.lines) addToBasket(l.productId, l.qty, l.choices);
       if (!r.missing.length) return router.push("/cart");
       setNote({ added: r.lines.length, missing: r.missing });
     });

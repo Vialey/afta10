@@ -301,3 +301,32 @@ describe("data downloads", () => {
     expect(all).not.toContain(hash.h);
   });
 });
+
+describe("product choices", () => {
+  it("saves the chosen options and their price with the order, and Order again keeps them", async () => {
+    const [v, me] = [await shop(), await person("customer")];
+    const p = await product(v.id, 1500);
+    const groups = [{ id: "gsize", name: "Size", pick: "one", required: true, max: 1, choices: [{ id: "small", name: "Small", priceCents: 0, inStock: true }, { id: "large", name: "Large", priceCents: 500, inStock: true }] }];
+    await db.db.update(db.products).set({ options: JSON.stringify(groups) }).where(eq(db.products.id, p));
+    const now = new Date();
+    const missing = await ordersMod.quoteBasket([{ productId: p, qty: 1 }], "pickup", now);
+    expect(missing.orders).toHaveLength(0);
+    expect(missing.unavailable[0].reason).toBe("Choose size.");
+
+    const lines = [{ productId: p, qty: 2, choices: ["large"] }];
+    const { totalCents } = await ordersMod.quoteBasket(lines, "pickup", now);
+    const res = await ordersMod.placeOrders(me, { lines, fulfilment: "pickup", expectedTotalCents: totalCents }, now);
+    if (!("ok" in res)) throw new Error(res.error);
+    const [item] = await db.db.select().from(db.orderItems).where(eq(db.orderItems.orderId, res.orderIds[0])).all();
+    expect(item).toMatchObject({ qty: 2, priceCents: 2000, optionsLabel: "Large" });
+
+    // A later menu change doesn't touch the saved order; Order again keeps the same choice while it still exists.
+    expect((await ordersMod.reorderLines(me.id, res.orderIds[0]))?.lines).toEqual([{ productId: p, qty: 2, choices: ["large"] }]);
+    await db.db.update(db.products).set({ options: JSON.stringify([{ ...groups[0], choices: [groups[0].choices[0], { ...groups[0].choices[1], inStock: false }] }]) }).where(eq(db.products.id, p));
+    const again = await ordersMod.reorderLines(me.id, res.orderIds[0]);
+    expect(again?.lines).toEqual([]);
+    expect(again?.missing[0]).toMatch(/Large.*choices changed/);
+    const [still] = await db.db.select().from(db.orderItems).where(eq(db.orderItems.orderId, res.orderIds[0])).all();
+    expect(still.optionsLabel).toBe("Large");
+  });
+});

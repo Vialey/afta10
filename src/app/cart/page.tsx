@@ -5,12 +5,13 @@ import { FulfilmentPicker } from "@/components/FulfilmentPicker";
 import { QuoteSummary } from "@/components/QuoteSummary";
 import { useQuote } from "@/components/useQuote";
 import { formatEC } from "@/lib/money";
+import { lineKey } from "@/lib/pricing";
 import { useStore } from "@/store/AppStore";
 
 export default function CartPage() {
   const { state, ready, addToBasket, removeFromBasket } = useStore();
   const { quote, failed } = useQuote(state.basket, state.fulfilment, ready);
-  const qtyOf = (id: string) => state.basket.find((l) => l.productId === id)?.qty ?? 0;
+  const qtyOf = (key: string) => state.basket.find((l) => lineKey(l) === key)?.qty ?? 0;
 
   if (ready && !state.basket.length)
     return (
@@ -32,9 +33,12 @@ export default function CartPage() {
             <p className="font-semibold">Some items can&apos;t be ordered right now:</p>
             <ul className="mt-1">
               {quote.unavailable.map((u) => (
-                <li key={u.productId} className="flex items-center justify-between gap-3">
-                  <span>{u.name ?? "An item that was removed"}</span>
-                  <button onClick={() => removeFromBasket(u.productId)} className="min-h-11 font-semibold underline">Remove</button>
+                <li key={lineKey(u)} className="flex items-center justify-between gap-3">
+                  <span>
+                    {u.name ?? "An item that was removed"}
+                    {u.reason && <span className="block text-sm">{u.reason}</span>}
+                  </span>
+                  <button onClick={() => removeFromBasket(lineKey(u))} className="min-h-11 font-semibold underline">Remove</button>
                 </li>
               ))}
             </ul>
@@ -47,12 +51,16 @@ export default function CartPage() {
             </h2>
             {o.problem && <p role="alert" className="mb-2 rounded-lg bg-red-50 p-3 text-sm text-red-800">{o.problem}</p>}
             {o.lines.map((l) => (
-              <div key={l.productId} className="flex items-center gap-3 border-t border-line py-3">
-                <span className="flex-1">{l.name}<span className="block text-sm text-mute">{formatEC(l.priceCents)} each</span></span>
+              <div key={lineKey(l)} className="flex items-center gap-3 border-t border-line py-3">
+                <span className="flex-1">
+                  {l.name}
+                  {l.label && <span className="block text-sm">{l.label}</span>}
+                  <span className="block text-sm text-mute">{formatEC(l.priceCents)} each</span>
+                </span>
                 <div className="flex items-center gap-1">
-                  <button onClick={() => addToBasket(l.productId, -1)} aria-label={`One less ${l.name}`} className="h-11 w-11 rounded-md border border-line">−</button>
+                  <button onClick={() => addToBasket(l.productId, -1, l.choices)} aria-label={`One less ${l.name}${l.label ? ` (${l.label})` : ""}`} className="h-11 w-11 rounded-md border border-line">−</button>
                   <span className="w-7 text-center" aria-label={`${l.qty} in cart`}>{l.qty}</span>
-                  <button onClick={() => addToBasket(l.productId, 1)} disabled={qtyOf(l.productId) >= 20} aria-label={`One more ${l.name}`} className="h-11 w-11 rounded-md border border-line disabled:opacity-40">+</button>
+                  <button onClick={() => addToBasket(l.productId, 1, l.choices)} disabled={qtyOf(lineKey(l)) >= 20} aria-label={`One more ${l.name}${l.label ? ` (${l.label})` : ""}`} className="h-11 w-11 rounded-md border border-line disabled:opacity-40">+</button>
                 </div>
                 <span className="w-24 text-right font-semibold whitespace-nowrap">{formatEC(l.priceCents * l.qty)}</span>
               </div>

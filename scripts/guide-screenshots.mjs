@@ -84,6 +84,10 @@ async function saveBetween(page, name, first, last) {
   await save(shop, "products", heading(shop, /Your products/).locator(".."), { maxHeight: 700 });
   await shop.goto(B + "/vendor-account/products/new");
   await save(shop, "product-new", heading(shop, "Add a product"), { maxHeight: 900 });
+  await shop.goto(B + "/vendor-account/products");
+  await shop.locator("article", { hasText: "Curry goat roti" }).getByRole("link", { name: /Edit/ }).click();
+  await shop.waitForURL(/products\/.+/);
+  await save(shop, "product-choices", shop.locator("fieldset", { hasText: "Choices (optional)" }), { maxHeight: 900 });
   await shop.goto(B + "/vendor-account/hours");
   await save(shop, "hours", heading(shop, /Hours & delivery/), { maxHeight: 900 });
   await save(shop, "delivery-areas", shop.locator("fieldset", { hasText: "Where you deliver" }), { maxHeight: 760 });

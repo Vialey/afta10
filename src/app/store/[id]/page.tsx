@@ -96,7 +96,7 @@ export default async function StorePage({ params }: { params: Promise<{ id: stri
         <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
           {list.map((p) => (
             <ProductTile key={p.id} product={p} storeColor={row.profile.storeColor}>
-              {live && <AddToCart productId={p.id} name={p.name} disabled={!p.inStock} closed={!shop.open} />}
+              {live && <AddToCart productId={p.id} name={p.name} disabled={!p.inStock} closed={!shop.open} options={p.options} priceCents={p.priceCents} />}
             </ProductTile>
           ))}
         </div>
