@@ -9,6 +9,7 @@ import { newOrderEmail, orderUpdateEmail } from "@/lib/emails";
 import { siteUrl } from "@/lib/env";
 import { ACCEPT_WINDOW_MINUTES, MAX_HANDOFF_ATTEMPTS, OPEN_STATUSES, VENDOR_REASONS, shopperCanCancel, vendorMove, type VendorAction, pickupSpotFor } from "@/lib/orderFlow";
 import { unreadCounts } from "@/lib/chat";
+import { parseDeliveryPlan } from "@/lib/delivery";
 import { cleanBasket, priceBasket, type PricedProduct, type Quote } from "@/lib/pricing";
 import { availability, shopSettings } from "@/lib/shopHours";
 import { emailProvider, EmailSendError } from "@/lib/providers/email";
@@ -49,15 +50,17 @@ async function loadProducts(ids: string[], at: Date): Promise<Map<string, Priced
           shopOpen: shop.open,
           shopLabel: shop.label,
           offers: shop.offers,
+          delivery: parseDeliveryPlan(profile.deliveryPlan),
         },
       ];
     }),
   );
 }
 
-export async function quoteBasket(rawLines: unknown, fulfilment: Fulfilment, at = new Date()): Promise<Quote> {
+/** area: the delivery address's town or district; leave it out while no address is chosen (fees show as "from"). */
+export async function quoteBasket(rawLines: unknown, fulfilment: Fulfilment, at = new Date(), area?: string | null): Promise<Quote> {
   const lines = cleanBasket(rawLines);
-  return priceBasket(lines, await loadProducts(lines.map((l) => l.productId), at), fulfilment, at);
+  return priceBasket(lines, await loadProducts(lines.map((l) => l.productId), at), fulfilment, at, area);
 }
 
 export type PlaceResult = { ok: true; checkoutId: string; orderIds: string[] } | { error: string; quote?: Quote };
@@ -72,19 +75,20 @@ export async function placeOrders(
   at = new Date(),
 ): Promise<PlaceResult> {
   if (customer.role !== "customer") return { error: "Only shopper accounts can place orders." };
-  const quote = await quoteBasket(input.lines, input.fulfilment, at);
+  // The delivery fee depends on where it goes, so the address is read (from the shopper's own saved addresses) first.
+  let address: typeof addresses.$inferSelect | undefined;
+  if (input.fulfilment === "delivery" && input.addressId)
+    address = await db.select().from(addresses).where(and(eq(addresses.id, input.addressId), eq(addresses.userId, customer.id))).get();
+  const quote = await quoteBasket(input.lines, input.fulfilment, at, address?.area);
   if (!quote.orders.length) return { error: "Your cart is empty.", quote };
   if (quote.unavailable.length) return { error: "Some items are no longer available. Review your cart and try again.", quote };
   if (quote.problem) return { error: quote.problem, quote };
+  if (input.fulfilment === "delivery" && !address) return { error: "Choose a delivery address, or switch to pickup." };
   if (quote.totalCents !== input.expectedTotalCents) return { error: "Prices have changed since you opened this page. Check the new total and place the order again.", quote };
 
   let deliveryAddress: string | null = null;
   let deliveryNotes: string | null = null;
-  if (input.fulfilment === "delivery") {
-    const address = input.addressId
-      ? await db.select().from(addresses).where(and(eq(addresses.id, input.addressId), eq(addresses.userId, customer.id))).get()
-      : undefined;
-    if (!address) return { error: "Choose a delivery address, or switch to pickup." };
+  if (address) {
     deliveryAddress = `${address.line}, ${address.area}`;
     deliveryNotes = address.notes;
   }

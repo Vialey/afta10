@@ -70,6 +70,13 @@ export async function seedDemo(db: Db, log: (line: string) => void = console.log
       area: "Kingstown",
       storeColor: "purple",
       pickupSpot: "Front counter, Middle Street, Kingstown. Ring the bell after 10 pm.",
+      // Example delivery areas and fees (see src/lib/delivery.ts).
+      deliveryPlan: JSON.stringify({
+        everywhereCents: null,
+        fees: { Kingstown: 500, "Kingstown Park": 500, "Cane Garden": 600, "Arnos Vale": 800, Calliaqua: 1000, Villa: 1000 },
+        minOrderCents: 1500,
+        lateExtraCents: 300,
+      }),
       approval: "approved",
     });
   }

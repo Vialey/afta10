@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { AreaSelect } from "@/components/AreaSelect";
 import { useActionState } from "react";
 import {
   AuthCard,
@@ -96,14 +97,7 @@ export default function VendorSignup() {
             error={e.addressLine}
             hint="Kept private. Customers only see your town or district."
           />
-          <Field
-            label="Town or district"
-            name="area"
-            defaultValue={v.area}
-            placeholder="e.g. Kingstown, Calliaqua, Georgetown"
-            required
-            error={e.area}
-          />
+          <AreaSelect id="f-area" label="Town or district" defaultValue={v.area} error={e.area} hint="Shown to shoppers. Not listed? Choose the nearest one." />
         </fieldset>
         <label className="mb-1 flex items-start gap-3 text-sm">
           <input

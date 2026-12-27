@@ -4,6 +4,8 @@ import { AddToCart } from "@/components/AddToCart";
 import { ProductTile } from "@/components/ProductTile";
 import { db, products, users, vendorProfiles } from "@/db";
 import { currentUser } from "@/lib/auth/session";
+import { deliversToLabel, feeList, feeRangeLabel, LATE_UNTIL_HOUR, parseDeliveryPlan } from "@/lib/delivery";
+import { formatEC } from "@/lib/money";
 import { swatch } from "@/lib/palette";
 import { availability, offersLabel, shopSettings } from "@/lib/shopHours";
 import { RatingChip } from "@/components/RatingChip";
@@ -35,6 +37,9 @@ export default async function StorePage({ params }: { params: Promise<{ id: stri
   const s = swatch(row.profile.storeColor);
   const shop = availability(shopSettings(row.profile), new Date());
   const rating = (await shopSummaries([id])).get(id);
+  const plan = parseDeliveryPlan(row.profile.deliveryPlan);
+  const delivers = shop.offers.includes("delivery");
+  const fees = feeList(plan);
 
   return (
     <div>
@@ -58,6 +63,33 @@ export default async function StorePage({ params }: { params: Promise<{ id: stri
           </p>
         </div>
       </section>
+      {delivers && (
+        <details className="mb-6 rounded-xl border border-line bg-white">
+          <summary className="flex min-h-12 cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 py-3">
+            <span>
+              <b>{deliversToLabel(plan)}</b> · delivery {feeRangeLabel(plan)}
+            </span>
+            <span className="text-sm font-semibold underline">Delivery details</span>
+          </summary>
+          <div className="border-t border-line px-4 py-3 text-sm">
+            {fees.length > 0 ? (
+              <ul className="mb-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">
+                {fees.map((f) => (
+                  <li key={f.area} className="flex justify-between gap-3">
+                    <span>{f.area}</span>
+                    <span>{f.feeCents === 0 ? "Free" : formatEC(f.feeCents)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mb-2">{plan.everywhereCents === 0 ? "Free delivery to any area." : `${formatEC(plan.everywhereCents ?? 0)} to any area.`}</p>
+            )}
+            {plan.minOrderCents > 0 && <p>Delivery for orders of {formatEC(plan.minOrderCents)} or more (items total).</p>}
+            {plan.lateExtraCents > 0 && <p>Plus {formatEC(plan.lateExtraCents)} from midnight to {LATE_UNTIL_HOUR} a.m.</p>}
+            <p className="mt-1 text-mute">You see the exact fee for your address at checkout.</p>
+          </div>
+        </details>
+      )}
       {list.length === 0 ? (
         <p className="rounded-xl border border-dashed border-line bg-white p-8 text-center text-mute">No products yet.</p>
       ) : (

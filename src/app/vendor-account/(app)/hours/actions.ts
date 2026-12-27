@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import type { FormState } from "@/components/forms";
 import { db, vendorProfiles } from "@/db";
+import { checkDeliveryForm, type DeliveryPlan } from "@/lib/delivery";
 import { checkPickupSpot } from "@/lib/orderFlow";
 import { DAY_NAMES, dayFromForm } from "@/lib/shopHours";
 import type { DayHours } from "@/lib/types";
@@ -22,6 +23,22 @@ export async function saveHours(_: FormState, f: FormData): Promise<FormState> {
   const spot = checkPickupSpot(String(f.get("pickupSpot") ?? ""), offersPickup);
   if ("error" in spot) fieldErrors.pickupSpot = spot.error;
 
+  // Delivery areas and fees: only read when the shop delivers; otherwise its saved choice is kept for next time.
+  let deliveryPlan: DeliveryPlan | null = null;
+  if (offersDelivery) {
+    const areas: Record<string, string> = {};
+    for (const a of f.getAll("area")) areas[String(a)] = String(f.get(`fee-${String(a)}`) ?? "");
+    const checked = checkDeliveryForm({
+      mode: String(f.get("deliveryMode") ?? "everywhere"),
+      everywhere: String(f.get("everywhere") ?? ""),
+      areas,
+      minOrder: String(f.get("minOrder") ?? ""),
+      lateExtra: String(f.get("lateExtra") ?? ""),
+    });
+    if ("errors" in checked) Object.assign(fieldErrors, checked.errors);
+    else deliveryPlan = checked.plan;
+  }
+
   let hours: "always" | (DayHours | null)[] = "always";
   if (f.get("always") !== "on") {
     hours = DAY_NAMES.map((name, d) => {
@@ -37,7 +54,7 @@ export async function saveHours(_: FormState, f: FormData): Promise<FormState> {
   }
   if (Object.keys(fieldErrors).length) return { fieldErrors, error: "Please fix the highlighted parts." };
 
-  await db.update(vendorProfiles).set({ hours: JSON.stringify(hours), hoursSetAt: new Date(), offersDelivery, offersPickup, pickupSpot: "value" in spot ? spot.value : null }).where(eq(vendorProfiles.userId, vendor.id));
+  await db.update(vendorProfiles).set({ hours: JSON.stringify(hours), hoursSetAt: new Date(), offersDelivery, offersPickup, pickupSpot: "value" in spot ? spot.value : null, ...(deliveryPlan ? { deliveryPlan: JSON.stringify(deliveryPlan) } : {}) }).where(eq(vendorProfiles.userId, vendor.id));
   refresh();
   return { notice: "Saved. Shoppers now see your hours." };
 }

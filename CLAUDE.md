@@ -41,7 +41,7 @@ Two layers live side by side:
   `/api/me` who is signed in so pages stay static.
 - **Cart, checkout and orders** (task 5 stage 2): the browser cart holds only product ids and amounts (`state.basket`);
   `/api/basket` and checkout price it on the server (`src/lib/pricing.ts` pure rules, `src/lib/orders.ts` database). One order
-  per shop, delivery fee (placeholder EC$5, +EC$3 after midnight, no distance yet) or pickup, 5% service fee. `placeOrders`
+  per shop, the shop's own delivery fee for the address's area (see "Delivery areas") or pickup, 5% service fee. `placeOrders`
   refuses unavailable items and any total the shopper didn't see. Payment is **pretend** (`orders.payment = "pretend"`, no
   card, no money). Each order gets a 4-digit hand-off code. Shopper pages `/orders` and `/orders/[id]` (own orders only).
   Sample shops (`src/lib/data.ts`) are examples only and can't be ordered from.
@@ -81,6 +81,13 @@ Two layers live side by side:
   Shops that never set hours stay "open 24 hours, delivery and pickup" with a reminder. Store pages and the home shelf show
   the status; closed or paused shops can't be added to the cart, and `priceBasket` blocks checkout for a closed shop or an
   option it doesn't offer (checked again by `placeOrders`). Real shops use the real time, never the demo clock.
+- **Delivery areas and fees** (Dec 27, 2026; `src/lib/areas.ts` list of towns/districts, `src/lib/delivery.ts` pure rules,
+  tested): shops choose on `/vendor-account/hours` "everywhere, one fee" or ticked areas with a fee each, plus optional
+  minimum order and after-midnight extra (`vendor_profiles.delivery_plan` JSON; null = old placeholder EC$5 everywhere, +EC$3
+  after midnight, with a reminder). The fee belongs to the shop. Addresses and shop sign-up pick the area from the list
+  (`AreaSelect`, `canonicalArea`; old typed areas still work for "everywhere" shops). `priceBasket(..., area)`: no area yet =
+  lowest fee shown as "from" (cart); at checkout the chosen address's area gives the exact fee or a refusal (`deliveryRefused`);
+  `placeOrders` reads the area from the shopper's saved address, never from the browser. Store pages show "Delivers to…".
 - Public vendor store: `/store/[id]` (only approved + active). Home page shows a shelf of approved vendors' products.
 - **Real search** (`src/lib/liveSearch.ts`, tested): `/search`, category pages and the header suggestions (`/api/suggest`) include
   real products from approved, active shops (listed and in stock), scored in memory with the sample search rules (`scoreText`,
@@ -158,7 +165,7 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 - Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS 4. Customer site, vendor dashboard and admin live in one app.
 - Drizzle ORM + libsql (SQLite locally). Own session-based auth (no Auth.js yet); Google sign-in for customers still to add.
 - Planned: Meilisearch behind a `SearchService` interface; SMS phone verification; real email, payment and ID-check providers.
-- Tests: Vitest (`npm test`) for logic in `src/lib` (154 tests). Add Playwright for the main flows.
+- Tests: Vitest (`npm test`) for logic in `src/lib` (168 tests). Add Playwright for the main flows.
 
 ## Non-negotiable rules
 

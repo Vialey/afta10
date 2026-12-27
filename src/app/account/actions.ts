@@ -12,6 +12,7 @@ import { addresses, customerProfiles, db, users } from "@/db";
 import { checkEmailCode, createUser, emailTaken, sendEmailCode, signIn } from "@/lib/auth/accounts";
 import { passwordProblem } from "@/lib/auth/password";
 import { changePassword, requestPasswordReset, resetPassword } from "@/lib/auth/passwords";
+import { canonicalArea } from "@/lib/areas";
 import { currentUser, endSession, startSession } from "@/lib/auth/session";
 import { requireCustomer } from "@/lib/customer";
 import { checkAddress, checkCustomerSignup, normalisePhone } from "@/lib/validation";
@@ -132,7 +133,7 @@ export async function saveAddress(_: FormState, f: FormData): Promise<FormState>
   const input = { label: str(f, "label"), line: str(f, "line"), area: str(f, "area"), notes: str(f, "notes") };
   const fieldErrors = checkAddress(input);
   if (Object.keys(fieldErrors).length) return { fieldErrors, error: "Please fix the highlighted fields.", values: input };
-  const row = { label: input.label.trim() || "Home", line: input.line.trim(), area: input.area.trim(), notes: input.notes.trim() || null };
+  const row = { label: input.label.trim() || "Home", line: input.line.trim(), area: canonicalArea(input.area) ?? input.area.trim(), notes: input.notes.trim() || null };
 
   const id = str(f, "id");
   if (id) {

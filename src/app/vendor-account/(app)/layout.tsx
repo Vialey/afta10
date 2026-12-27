@@ -73,6 +73,12 @@ export default async function VendorAccountLayout({ children }: { children: Reac
           <Link href="/vendor-account/hours" className="font-semibold underline">Add pickup spot</Link>
         </p>
       )}
+      {profile.approval === "approved" && profile.hoursSetAt && profile.offersDelivery && !profile.deliveryPlan && (
+        <p role="status" className="mb-6 rounded-xl border border-sun bg-cream p-4">
+          Choose <b>where you deliver and your delivery fee</b>. Until you do, you deliver everywhere for the standard fee.{" "}
+          <Link href="/vendor-account/hours" className="font-semibold underline">Choose delivery areas</Link>
+        </p>
+      )}
       {children}
     </OrderAlertProvider>
   );
