@@ -3,7 +3,7 @@ import "server-only";
 // Kept apart from cookies so it can be tested on its own; the server actions start a fresh session afterwards.
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
-import { auditLog, db, sessions, users, type User } from "@/db";
+import { auditLog, db, pushSubscriptions, sessions, users, type User } from "@/db";
 import { passwordChangedEmail } from "@/lib/emails";
 import { emailProvider, EmailSendError } from "@/lib/providers/email";
 import { checkEmailCode, LOCK_MINUTES, MAX_FAILED, normaliseEmail, sendEmailCode } from "./accounts";
@@ -75,6 +75,7 @@ async function setNewPassword(user: User, password: string, action: "password_ch
     .update(users)
     .set({ passwordHash: await hashPassword(password), passwordChangedAt: new Date(), mustChangePassword: false, failedLogins: 0, lockedUntil: null })
     .where(eq(users.id, user.id));
+  await db.delete(pushSubscriptions).where(eq(pushSubscriptions.userId, user.id));
   await db.delete(sessions).where(eq(sessions.userId, user.id));
   await db.insert(auditLog).values({ id: randomUUID(), actorId: user.id, action, targetId: user.id });
   try {

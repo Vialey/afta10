@@ -309,3 +309,36 @@ export const ratings = sqliteTable(
   },
   (t) => [index("ratings_vendor_idx").on(t.vendorId, t.createdAt), index("ratings_created_idx").on(t.createdAt)],
 );
+
+/**
+ * A device that turned on phone notifications. Tied to the sign-in session it was turned on in: signing out, a password
+ * change or reset, or blocking the account ends the session, and notifications to that device stop with it.
+ * `endpoint` is the browser's private delivery address; never logged or shown.
+ */
+export const pushSubscriptions = sqliteTable(
+  "push_subscriptions",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    sessionHash: text("session_hash").notNull(),
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    /** Short device label for the list, e.g. "Android phone". */
+    device: text("device").notNull().default("Device"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (t) => [index("push_user_idx").on(t.userId), index("push_session_idx").on(t.sessionHash)],
+);
+
+/**
+ * Secrets the site makes for itself, so no person ever has to copy them (e.g. the phone-notification signing keys,
+ * `push_keys`). Never shown on any page, logged or returned by an API.
+ */
+export const appSecrets = sqliteTable("app_secrets", {
+  name: text("name").primaryKey(),
+  value: text("value").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+});

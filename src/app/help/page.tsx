@@ -99,6 +99,12 @@ export default function HelpPage() {
                   opens full screen from your home screen and always shows the latest prices and orders. You still need an internet connection.
                 </p>
               </QA>
+              <QA q="Can I get notifications about my order?">
+                <p>
+                  Yes. On your Orders page, tap &quot;Turn on notifications&quot;. You&apos;ll hear when your order is accepted, ready or cancelled, and when the shop
+                  messages you. They show only the order number. On iPhone, add Afta 10 to your home screen first. You can turn them off on one device or all of them.
+                </p>
+              </QA>
               <QA q="How do ratings work?">
                 <p>
                   After an order is completed, its page asks you to rate the shop from 1 to 5 stars, with an optional note. You can change it for {RATE_WINDOW_DAYS} days.
@@ -142,6 +148,10 @@ export default function HelpPage() {
                 <p>
                   You get an email for every new order. While your shop account is open in a browser, new orders also chime, flash the tab and show a badge: tap &quot;Turn on sound
                   alerts&quot; once on each device. Accept or decline within {ACCEPT_WINDOW_MINUTES} minutes, or the order is cancelled automatically.
+                </p>
+                <p>
+                  For alerts even when Afta 10 is closed, tap &quot;Turn on notifications&quot; in your shop account on your phone. On iPhone, add Afta 10 to your home
+                  screen first. Notifications can arrive late if a phone is off or saving battery, so the email still comes too.
                 </p>
               </QA>
               <QA q="How do I complete an order?">
