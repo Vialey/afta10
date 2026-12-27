@@ -3,6 +3,8 @@ import { desc, eq, like, or } from "drizzle-orm";
 import { db, users, vendorProfiles } from "@/db";
 import { can, type StaffAction } from "@/lib/auth/permissions";
 import { requireUser } from "@/lib/auth/session";
+import { hasSharedTestDatabase } from "@/lib/env";
+import { resetTestData } from "./testData";
 import { accountAction } from "../actions";
 import { Notice } from "./Notice";
 
@@ -164,6 +166,22 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
         </table>
       </div>
       <p className="mt-3 text-sm text-mute">Blocking or removing an account signs it out everywhere straight away. Removed accounts keep their sales records; the master can restore them.</p>
+      {me.role === "master" && hasSharedTestDatabase() && (
+        <section className="mt-8 rounded-xl border border-red-200 bg-white p-5">
+          <h2 className="text-lg font-bold">Reset test data</h2>
+          <p className="mt-1 text-sm text-mute">
+            Test links only (this never appears on the live site). Deletes every test account, shop, order, message and rating in
+            the shared test database, then loads the demo accounts again. Everyone is signed out.
+          </p>
+          <form action={resetTestData} className="mt-3 flex flex-wrap items-end gap-2">
+            <label className="flex flex-col gap-1 text-sm font-semibold">
+              Type RESET to confirm
+              <input name="confirm" autoComplete="off" className="h-11 w-40 rounded-lg border border-line bg-white px-3 text-base" />
+            </label>
+            <button className="min-h-11 rounded-lg border border-red-300 px-4 font-semibold text-red-700 hover:bg-red-50">Reset test data</button>
+          </form>
+        </section>
+      )}
     </div>
   );
 }

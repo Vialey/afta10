@@ -24,7 +24,7 @@ import { photoStoreConnected } from "../env";
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0, 1, 2, 3]);
 const png = () => new File([PNG], "shop.png", { type: "image/png" });
 const clear = () =>
-  ["VERCEL", "VERCEL_ENV", "DATABASE_URL", "TURSO_DATABASE_URL", "PREVIEW_HAS_OWN_DATABASE", "BLOB_READ_WRITE_TOKEN", "BLOB_STORE_ID"].forEach((k) => vi.stubEnv(k, ""));
+  ["VERCEL", "VERCEL_ENV", "DATABASE_URL", "TURSO_DATABASE_URL", "PREVIEW_HAS_OWN_DATABASE", "PREVIEW_TURSO_DATABASE_URL", "BLOB_READ_WRITE_TOKEN", "BLOB_STORE_ID"].forEach((k) => vi.stubEnv(k, ""));
 const live = () => {
   vi.stubEnv("VERCEL_ENV", "production");
   vi.stubEnv("TURSO_DATABASE_URL", "libsql://afta10-live.turso.io");
@@ -46,6 +46,8 @@ describe("which photo store is used", () => {
   it("is never the live store on preview links, even when the key is there", () => {
     live();
     vi.stubEnv("VERCEL_ENV", "preview");
+    expect(photoStoreConnected()).toBe(false);
+    vi.stubEnv("PREVIEW_TURSO_DATABASE_URL", "libsql://afta10-preview.turso.io"); // even with the shared test database
     expect(photoStoreConnected()).toBe(false);
   });
   it("is temporary while the live site has no permanent database", () => {
