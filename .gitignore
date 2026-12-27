@@ -45,3 +45,7 @@ next-env.d.ts
 # local database and uploaded pictures
 /data/
 /storage/
+
+# browser tests (npm run e2e)
+/test-results/
+/playwright-report/

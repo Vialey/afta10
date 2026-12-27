@@ -1,5 +1,5 @@
 // A town-or-district picker built from the shared list in src/lib/areas.ts.
-import { GRENADINES_AREAS, MAINLAND_AREAS, canonicalArea } from "@/lib/areas";
+import { GRENADINES_AREAS, MAINLAND_AREAS, PARISH_AREAS, canonicalArea } from "@/lib/areas";
 
 export function AreaSelect({ id, name = "area", label, defaultValue, error, hint }: { id: string; name?: string; label: string; defaultValue?: string; error?: string; hint?: string }) {
   const listed = canonicalArea(defaultValue);
@@ -30,6 +30,11 @@ export function AreaSelect({ id, name = "area", label, defaultValue, error, hint
         </optgroup>
         <optgroup label="The Grenadines">
           {GRENADINES_AREAS.map((a) => (
+            <option key={a}>{a}</option>
+          ))}
+        </optgroup>
+        <optgroup label="Parish (if your town isn't listed)">
+          {PARISH_AREAS.map((a) => (
             <option key={a}>{a}</option>
           ))}
         </optgroup>

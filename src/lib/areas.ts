@@ -47,7 +47,10 @@ export const MAINLAND_AREAS = [
 
 export const GRENADINES_AREAS = ["Bequia", "Canouan", "Mayreau", "Mustique", "Union Island"] as const;
 
-export const AREAS: readonly string[] = [...MAINLAND_AREAS, ...GRENADINES_AREAS];
+/** Whole parishes on St. Vincent, for addresses whose town isn't listed (the Grenadines islands are listed one by one). */
+export const PARISH_AREAS = ["Charlotte", "St. Andrew", "St. David", "St. George", "St. Patrick"] as const;
+
+export const AREAS: readonly string[] = [...MAINLAND_AREAS, ...GRENADINES_AREAS, ...PARISH_AREAS];
 
 /** Other spellings people use, mapped to the name in the list. Keys are lower case. */
 const ALIASES: Record<string, string> = {
@@ -63,6 +66,13 @@ const ALIASES: Record<string, string> = {
   "lowmans": "Lowmans Leeward",
   "lowmans hill": "Lowmans Windward",
 };
+
+// "St George", "Saint George", "St. George, St. Vincent" and "St. George parish" all mean the parish.
+for (const p of PARISH_AREAS) {
+  const word = p.replace(/^St\. /, "");
+  const forms = p.startsWith("St. ") ? [`st. ${word}`, `st ${word}`, `saint ${word}`] : [word];
+  for (const f of forms) for (const tail of ["", ", st. vincent", ", st vincent", " parish"]) ALIASES[(f + tail).toLowerCase()] ??= p;
+}
 
 const byLower = new Map(AREAS.map((a) => [a.toLowerCase(), a]));
 

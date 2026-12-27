@@ -15,7 +15,9 @@
     "db:seed": "tsx scripts/seed-demo.ts",
     "master:create": "tsx --env-file-if-exists=.env.local scripts/create-master.ts",
     "setup": "npm run db:migrate && npm run db:seed",
-    "guide:shots": "node scripts/guide-screenshots.mjs http://localhost:3311"
+    "guide:shots": "node scripts/guide-screenshots.mjs http://localhost:3311",
+    "e2e": "playwright test",
+    "e2e:fresh": "node -e \"for (const f of ['', '-wal', '-shm']) require('fs').rmSync('data/afta10.db' + f, { force: true })\" && npm run setup && npm run build && playwright test"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
@@ -29,6 +31,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
+    "@playwright/test": "^1.63.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",

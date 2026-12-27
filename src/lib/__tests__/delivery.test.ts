@@ -16,6 +16,14 @@ describe("areas", () => {
     expect(canonicalArea("Atlantis")).toBeNull();
     expect(canonicalArea("")).toBeNull();
   });
+
+  it("understands parishes, including how existing shops wrote them", () => {
+    expect(canonicalArea("St. George, St. Vincent")).toBe("St. George");
+    expect(canonicalArea("saint andrew")).toBe("St. Andrew");
+    expect(canonicalArea("St Patrick parish")).toBe("St. Patrick");
+    expect(canonicalArea("Charlotte")).toBe("Charlotte");
+    expect(canonicalArea("Georgetown")).toBe("Georgetown");
+  });
 });
 
 describe("parseDeliveryPlan", () => {
