@@ -71,6 +71,13 @@
       "when": 1798327620228,
       "tag": "0009_search_misses",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798330785357,
+      "tag": "0010_rate_limits",
+      "breakpoints": true
     }
   ]
 }

@@ -3,11 +3,14 @@
 import { redirect } from "next/navigation";
 import { requireCustomer } from "@/lib/customer";
 import { placeOrders } from "@/lib/orders";
+import { hit } from "@/lib/rateLimit";
 
 export type CheckoutState = { error: string; at: number } | undefined;
 
 export async function placeOrder(_: CheckoutState, f: FormData): Promise<CheckoutState> {
   const user = await requireCustomer();
+  const limit = await hit("order", user.id);
+  if (!limit.ok) return { error: limit.message, at: Date.now() };
   let lines: unknown = [];
   try {
     lines = JSON.parse(String(f.get("lines") ?? "[]"));

@@ -71,3 +71,17 @@ export function safeReason(e: unknown): string {
   const code = e instanceof Error && e.cause && typeof (e.cause as { code?: unknown }).code === "string" ? (e.cause as { code: string }).code : "";
   return code ? `database error ${code}.` : "unexpected error (details withheld so no personal data reaches the logs).";
 }
+
+/**
+ * Called by Next.js when a page, server action or API route fails on the server. Emails a short alert to support
+ * (src/lib/errorAlerts.ts) from the live site only. Never lets the alert itself cause another error.
+ */
+export async function onRequestError(err: unknown, request: { method: string }, context: { routePath?: string; routeType?: string }) {
+  if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  try {
+    const { sendErrorAlert, toReport } = await import("./lib/errorAlerts");
+    await sendErrorAlert(toReport(err, request.method, context));
+  } catch {
+    /* an alert must never break the site */
+  }
+}
