@@ -19,7 +19,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const nav: [string, string][] = [
     ["/admin/orders", "Orders"],
     ["/admin", "Accounts"],
-    ...(isMaster ? ([["/admin/staff", "Staff & permissions"]] as [string, string][]) : []),
+    ...(isMaster ? ([["/admin/staff", "Staff & permissions"], ["/admin/downloads", "Download data"]] as [string, string][]) : []),
     ["/admin/log", "Activity log"],
     ["/admin/messages", "Flagged messages"],
     ["/admin/ratings", "Ratings"],

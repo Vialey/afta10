@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { eq } from "drizzle-orm";
 
 const dir = mkdtempSync(path.join(tmpdir(), "afta10-orders-"));
 let db: typeof import("@/db");
@@ -248,5 +249,55 @@ describe("order alert", () => {
     expect((await ordersMod.waitingOrderIds(v.id, now)).sort()).toEqual([a, b].sort());
     await ordersMod.vendorOrderStep(v, a, "accept", {}, now);
     expect(await ordersMod.waitingOrderIds(v.id, now)).toEqual([b]);
+  });
+});
+
+describe("order again", () => {
+  it("returns only items that can still be bought, and only for the shopper's own order", async () => {
+    const [v, me, stranger] = [await shop(), await person("customer"), await person("customer")];
+    const [keep, soldOut, removed] = [await product(v.id, 1000), await product(v.id, 500), await product(v.id, 700)];
+    const now = new Date();
+    const lines = [{ productId: keep, qty: 2 }, { productId: soldOut, qty: 1 }, { productId: removed, qty: 3 }];
+    const { totalCents } = await ordersMod.quoteBasket(lines, "pickup", now);
+    const res = await ordersMod.placeOrders(me, { lines, fulfilment: "pickup", expectedTotalCents: totalCents }, now);
+    if (!("ok" in res)) throw new Error(res.error);
+    const orderId = res.orderIds[0];
+    await db.db.update(db.products).set({ inStock: false }).where(eq(db.products.id, soldOut));
+    await db.db.update(db.products).set({ archived: true }).where(eq(db.products.id, removed));
+
+    const again = await ordersMod.reorderLines(me.id, orderId);
+    expect(again?.lines).toEqual([{ productId: keep, qty: 2 }]);
+    expect(again?.missing).toHaveLength(2);
+    expect(await ordersMod.reorderLines(stranger.id, orderId)).toBeNull();
+  });
+});
+
+describe("data downloads", () => {
+  it("leave out codes, passwords and street addresses of shoppers, and show shoppers by first name", async () => {
+    const exportsMod = await import("../exports");
+    const [v, me] = [await shop(), await person("customer")];
+    const p = await product(v.id, 1250);
+    const addr = await address(me.id);
+    const lines = [{ productId: p, qty: 1 }];
+    const now = new Date();
+    const { totalCents } = await ordersMod.quoteBasket(lines, "delivery", now, "Kingstown");
+    const res = await ordersMod.placeOrders(me, { lines, fulfilment: "delivery", addressId: addr, expectedTotalCents: totalCents }, now);
+    if (!("ok" in res)) throw new Error(res.error);
+    const [order] = await db.db.select().from(db.orders).where(eq(db.orders.id, res.orderIds[0])).all();
+
+    const { csv, rows } = await exportsMod.buildDownload("orders");
+    expect(rows).toBeGreaterThan(0);
+    expect(csv).toContain("12.50");
+    expect(csv).toContain(",Kesha,");
+    expect(csv).not.toContain("Williams");
+    expect(csv).not.toContain("12 Bay Street");
+    expect(csv).not.toMatch(new RegExp(`,${order.handoffCode},`));
+
+    const shops = await exportsMod.buildDownload("shops");
+    expect(shops.csv).toContain("1 Private Road");
+    expect(shops.csv).not.toMatch(/scrypt|\$[0-9a-f]{16}/);
+    const all = (await Promise.all((["shops", "products", "orders", "ratings"] as const).map((k) => exportsMod.buildDownload(k)))).map((d) => d.csv).join("\n");
+    const [hash] = await db.db.select({ h: db.users.passwordHash }).from(db.users).where(eq(db.users.id, me.id)).all();
+    expect(all).not.toContain(hash.h);
   });
 });

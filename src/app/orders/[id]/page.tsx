@@ -8,6 +8,7 @@ import { ACCEPT_WINDOW_MINUTES } from "@/lib/orderFlow";
 import { SHOPPER_STATUS, shortOrderNo, TONE_CLASS } from "@/lib/orderStatus";
 import { OrderChatBox } from "@/components/OrderChatBox";
 import { CancelOrder } from "./CancelOrder";
+import { OrderAgain } from "./OrderAgain";
 import { RateOrder } from "./RateOrder";
 import { myRating } from "@/lib/ratings";
 import { whyCantRate } from "@/lib/ratingRules";
@@ -118,6 +119,14 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         </div>
         {o.payment === "pretend" && <p className="mt-2 text-sm text-mute">Pretend payment: no money was taken.</p>}
       </section>
+
+      {!open && (
+        <section className="mb-4 rounded-xl border border-line bg-white p-5" aria-label="Order again">
+          <h2 className="mb-1 text-lg font-bold">Want the same again?</h2>
+          <p className="mb-3 text-sm text-mute">Puts these items back in your cart at today&apos;s prices. You check everything before ordering.</p>
+          <OrderAgain orderId={o.id} />
+        </section>
+      )}
 
       <section className="rounded-xl border border-line bg-white p-5">
         <h2 className="mb-2 text-lg font-bold">{o.fulfilment === "delivery" ? "Delivery to" : "Pickup"}</h2>

@@ -3,7 +3,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { ProductTile } from "@/components/ProductTile";
 import { db, products } from "@/db";
 import { loadVendor } from "@/lib/vendor";
-import { archiveProduct } from "../../actions";
+import { archiveProduct, setInStock } from "../../actions";
 
 export const metadata = { title: "Products" };
 
@@ -32,6 +32,16 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
           {list.map((p) => (
             <ProductTile key={p.id} product={p} storeColor={profile.storeColor}>
+              <form action={setInStock} className="mt-2">
+                <input type="hidden" name="id" value={p.id} />
+                <input type="hidden" name="inStock" value={p.inStock ? "false" : "true"} />
+                <button
+                  className={`min-h-11 w-full rounded-lg px-3 font-semibold ${p.inStock ? "border border-line hover:bg-paper" : "bg-sun text-night hover:bg-sun-dark"}`}
+                  aria-label={p.inStock ? `Mark ${p.name} sold out` : `Put ${p.name} back in stock`}
+                >
+                  {p.inStock ? "Mark sold out" : "Back in stock"}
+                </button>
+              </form>
               <div className="mt-2 flex gap-2">
                 <Link href={`/vendor-account/products/${p.id}`} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg border border-line font-semibold hover:bg-paper">
                   Edit

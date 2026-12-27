@@ -171,9 +171,10 @@ export default function ShopGuidePage() {
                 </li>
                 <li>Add a photo: JPEG, PNG or WebP, up to {mb} MB.</li>
                 <li>
-                  Use <b>Edit</b> to change the price, or untick <b>In stock</b>{" "}
-                  when something sells out. <b>Remove</b> takes a product off
-                  your shop.
+                  When something sells out, tap <b>Mark sold out</b> under it in
+                  your Products list; tap <b>Back in stock</b> when it&apos;s back.
+                  Use <b>Edit</b> to change the price. <b>Remove</b> takes a
+                  product off your shop.
                 </li>
               </Steps>
               <Tip>
