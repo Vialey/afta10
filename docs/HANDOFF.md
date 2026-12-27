@@ -151,6 +151,11 @@ Ask the founder before adding any paid service.
    **Real search** (approved Dec 26, 2026): search, category pages and search suggestions include real shops' products
    (open first, local words understood); staff see "Searches with no results" (words and times only). No paid service:
    searched in memory, fine for a small catalogue; move to Meilisearch when there are thousands of listings.
+   **Safety basics** (approved Dec 27, 2026): limits on repeated sign-ins, sign-ups, password resets, checkouts and search
+   suggestions; a content security policy; email alerts to support@afta10.com when the live site errors; security review
+   (one fix: the staff accounts page's "back" link is now limited to staff pages). Backups: Turso's free plan keeps about
+   24 hours of point-in-time restore (check the Turso dashboard; paid plans keep longer). Restore is done in the Turso
+   dashboard or CLI into a new database, then the Vercel database settings point at it.
    That completes the agreed "practical operations" list. Real payments, ID checks, vendor tax numbers and
    Google sign-in wait until the business is registered and the founder has met the tax office, police and bank.
 6. Vendor ID check before approval, using the `KycProvider` interface. **On hold** (founder, Dec 25, 2026).

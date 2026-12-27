@@ -7,6 +7,7 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { FormState } from "@/components/forms";
+import { hitFromConnection } from "@/lib/rateLimit";
 import { auditLog, db, users, vendorProfiles, type AdminPermissions } from "@/db";
 import { createUser, emailTaken, signIn } from "@/lib/auth/accounts";
 import { passwordProblem } from "@/lib/auth/password";
@@ -32,6 +33,8 @@ async function log(actorId: string, action: string, targetId: string | null, det
 }
 
 export async function loginStaff(_: FormState, f: FormData): Promise<FormState> {
+  const limit = await hitFromConnection("signin");
+  if (!limit.ok) return { error: limit.message, values: { email: str(f, "email") } };
   const result = await signIn(str(f, "email"), str(f, "password"), ["master", "admin"]);
   if (!result.ok) return { error: result.message };
   await startSession(result.user.id);
@@ -40,6 +43,8 @@ export async function loginStaff(_: FormState, f: FormData): Promise<FormState> 
 }
 
 export async function requestStaffReset(_: FormState, f: FormData): Promise<FormState> {
+  const limit = await hitFromConnection("reset");
+  if (!limit.ok) return { error: limit.message, values: { email: str(f, "email") } };
   const email = str(f, "email").trim();
   if (!email) return { error: "Enter your email address." };
   const { notice, devCode } = await requestPasswordReset(email, STAFF_ROLES);
@@ -47,6 +52,9 @@ export async function requestStaffReset(_: FormState, f: FormData): Promise<Form
 }
 
 export async function resetStaffPassword(_: FormState, f: FormData): Promise<FormState> {
+  // Wrong codes count like wrong passwords, so codes can't be guessed across many accounts.
+  const limit = await hitFromConnection("signin");
+  if (!limit.ok) return { error: limit.message, values: { email: str(f, "email") } };
   const email = str(f, "email");
   if (str(f, "password") !== str(f, "confirm")) return { fieldErrors: { confirm: "The passwords don't match." }, values: { email } };
   const result = await resetPassword(email, STAFF_ROLES, str(f, "code"), str(f, "password"));
@@ -74,7 +82,9 @@ export async function logoutStaff() {
 export async function accountAction(f: FormData) {
   const actor = await staff();
   const action = str(f, "action") as StaffAction;
-  const back = str(f, "back") || "/admin";
+  // Only ever return to a staff page (never another website, e.g. "//example.com").
+  const backIn = str(f, "back");
+  const back = /^\/admin(?:[/?]|$)/.test(backIn) ? backIn : "/admin";
   const reason = str(f, "reason").trim().slice(0, 200) || null;
   const target = await db.select().from(users).where(eq(users.id, str(f, "targetId"))).get();
   const fail = (msg: string) => redirect(`${back}${back.includes("?") ? "&" : "?"}error=${encodeURIComponent(msg)}`);

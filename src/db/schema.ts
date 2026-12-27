@@ -264,3 +264,18 @@ export const searchMisses = sqliteTable(
   },
   (t) => [index("search_misses_last_idx").on(t.lastAt)],
 );
+
+/**
+ * Counters for "too many requests" limits (src/lib/rateLimit.ts). `key` is the limit's name plus a scrambled (hashed)
+ * connection address or account id, never the address itself. Rows are deleted once their window has passed.
+ */
+export const rateLimits = sqliteTable(
+  "rate_limits",
+  {
+    key: text("key").primaryKey(),
+    count: integer("count").notNull(),
+    windowStart: integer("window_start", { mode: "timestamp_ms" }).notNull(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (t) => [index("rate_limits_expires_idx").on(t.expiresAt)],
+);

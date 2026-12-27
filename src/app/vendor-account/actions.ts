@@ -6,6 +6,7 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { FormState } from "@/components/forms";
+import { hitFromConnection } from "@/lib/rateLimit";
 import { db, products, vendorProfiles } from "@/db";
 import { checkEmailCode, createUser, emailTaken, sendEmailCode, signIn } from "@/lib/auth/accounts";
 import { passwordProblem } from "@/lib/auth/password";
@@ -38,6 +39,8 @@ export async function signupVendor(_: FormState, f: FormData): Promise<FormState
   const values = { email: input.email, legalName: input.legalName, dateOfBirth: input.dateOfBirth, businessName: input.businessName, addressLine: input.addressLine, area: input.area };
   if (Object.keys(fieldErrors).length) return { fieldErrors, error: "Please fix the highlighted fields.", values };
 
+  const limit = await hitFromConnection("signup");
+  if (!limit.ok) return { error: limit.message, values };
   let user;
   try {
     user = await createUser({ email: input.email, password: input.password, legalName: input.legalName, dateOfBirth: input.dateOfBirth, role: "vendor" });
@@ -56,6 +59,8 @@ export async function signupVendor(_: FormState, f: FormData): Promise<FormState
 }
 
 export async function loginVendor(_: FormState, f: FormData): Promise<FormState> {
+  const limit = await hitFromConnection("signin");
+  if (!limit.ok) return { error: limit.message, values: { email: str(f, "email") } };
   const result = await signIn(str(f, "email"), str(f, "password"), ["vendor"]);
   if (!result.ok) return { error: result.message };
   await startSession(result.user.id);
@@ -80,6 +85,8 @@ export async function resendCode(): Promise<FormState> {
 
 /** "Forgot password?" step 1: email a code (same answer whether or not the account exists). */
 export async function requestVendorReset(_: FormState, f: FormData): Promise<FormState> {
+  const limit = await hitFromConnection("reset");
+  if (!limit.ok) return { error: limit.message, values: { email: str(f, "email") } };
   const email = str(f, "email").trim();
   if (!email) return { error: "Enter your email address." };
   const { notice, devCode } = await requestPasswordReset(email, ["vendor"]);
@@ -88,6 +95,9 @@ export async function requestVendorReset(_: FormState, f: FormData): Promise<For
 
 /** "Forgot password?" step 2: check the code and save the new password, then sign in again. */
 export async function resetVendorPassword(_: FormState, f: FormData): Promise<FormState> {
+  // Wrong codes count like wrong passwords, so codes can't be guessed across many accounts.
+  const limit = await hitFromConnection("signin");
+  if (!limit.ok) return { error: limit.message, values: { email: str(f, "email") } };
   const email = str(f, "email");
   if (str(f, "password") !== str(f, "confirm")) return { fieldErrors: { confirm: "The passwords don't match." }, values: { email } };
   const result = await resetPassword(email, ["vendor"], str(f, "code"), str(f, "password"));

@@ -80,6 +80,12 @@ Two layers live side by side:
   `SYNONYMS`), open shops first. Sample results show below as "Example shops". Searches with no real results are counted in
   `search_misses` (words and times only, never who) and shown to staff at `/admin/searches`. Swap in Meilisearch later behind
   the same functions.
+- **Safety basics** (Dec 27, 2026): request limits in `src/lib/rateLimit.ts` (`LIMITS`, table `rate_limits`, hashed connection
+  address or account id, fails open): sign-in and reset-code tries, sign-up, "Forgot password?", checkout per shopper,
+  `/api/suggest`. Generous because mobile networks share addresses. Content-Security-Policy and Permissions-Policy in
+  `next.config.ts` (add any new outside host there, or the browser blocks it). Server errors on the live site email
+  support@afta10.com (`src/lib/errorAlerts.ts` via `onRequestError` in `src/instrumentation.ts`): route pattern, error class,
+  time and reference only, never the message; at most 1 per page and kind per 15 min, 8 an hour.
 - **Master and staff** (`/admin/...`): accounts list with approve / reject / block / unblock / remove / restore, staff
   management (master only), activity log (`audit_log`). Rules in `src/lib/auth/permissions.ts` (tested).
 - Uploads: `src/lib/storage.ts` checks real image bytes, 5 MB max, random names, served by `/media/[name]`. Saved in the private
@@ -123,7 +129,7 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 - Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS 4. Customer site, vendor dashboard and admin live in one app.
 - Drizzle ORM + libsql (SQLite locally). Own session-based auth (no Auth.js yet); Google sign-in for customers still to add.
 - Planned: Meilisearch behind a `SearchService` interface; SMS phone verification; real email, payment and ID-check providers.
-- Tests: Vitest (`npm test`) for logic in `src/lib` (124 tests). Add Playwright for the main flows.
+- Tests: Vitest (`npm test`) for logic in `src/lib` (129 tests). Add Playwright for the main flows.
 
 ## Non-negotiable rules
 

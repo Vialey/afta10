@@ -6,6 +6,7 @@ import { and, count, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { FormState } from "@/components/forms";
+import { hitFromConnection } from "@/lib/rateLimit";
 import { addresses, customerProfiles, db, users } from "@/db";
 import { checkEmailCode, createUser, emailTaken, sendEmailCode, signIn } from "@/lib/auth/accounts";
 import { passwordProblem } from "@/lib/auth/password";
@@ -28,6 +29,8 @@ export async function signupCustomer(_: FormState, f: FormData): Promise<FormSta
   const values = { email: input.email, name: input.name };
   if (Object.keys(fieldErrors).length) return { fieldErrors, error: "Please fix the highlighted fields.", values };
 
+  const limit = await hitFromConnection("signup");
+  if (!limit.ok) return { error: limit.message, values };
   let user;
   try {
     user = await createUser({ email: input.email, password, legalName: input.name, dateOfBirth: null, role: "customer" });
@@ -41,6 +44,8 @@ export async function signupCustomer(_: FormState, f: FormData): Promise<FormSta
 }
 
 export async function loginCustomer(_: FormState, f: FormData): Promise<FormState> {
+  const limit = await hitFromConnection("signin");
+  if (!limit.ok) return { error: limit.message, values: { email: str(f, "email") } };
   const result = await signIn(str(f, "email"), str(f, "password"), ["customer"]);
   if (!result.ok) return { error: result.message };
   await startSession(result.user.id);
@@ -67,6 +72,8 @@ export async function resendCustomerCode(): Promise<FormState> {
 }
 
 export async function requestCustomerReset(_: FormState, f: FormData): Promise<FormState> {
+  const limit = await hitFromConnection("reset");
+  if (!limit.ok) return { error: limit.message, values: { email: str(f, "email") } };
   const email = str(f, "email").trim();
   if (!email) return { error: "Enter your email address." };
   const { notice, devCode } = await requestPasswordReset(email, ["customer"]);
@@ -74,6 +81,9 @@ export async function requestCustomerReset(_: FormState, f: FormData): Promise<F
 }
 
 export async function resetCustomerPassword(_: FormState, f: FormData): Promise<FormState> {
+  // Wrong codes count like wrong passwords, so codes can't be guessed across many accounts.
+  const limit = await hitFromConnection("signin");
+  if (!limit.ok) return { error: limit.message, values: { email: str(f, "email") } };
   const email = str(f, "email");
   if (str(f, "password") !== str(f, "confirm")) return { fieldErrors: { confirm: "The passwords don't match." }, values: { email } };
   const result = await resetPassword(email, ["customer"], str(f, "code"), str(f, "password"));
