@@ -5,6 +5,8 @@ import { AddToCart } from "@/components/AddToCart";
 import { ProductTile } from "@/components/ProductTile";
 import { db, products, users, vendorProfiles } from "@/db";
 import { availability, shopSettings } from "@/lib/shopHours";
+import { RatingChip } from "@/components/RatingChip";
+import { shopSummaries } from "@/lib/ratings";
 
 // The home page reads products from approved, active vendor accounts in the database,
 // and shows them on their own shelf above the sample-data shelves.
@@ -36,6 +38,7 @@ export default async function HomePage() {
     });
 
   const now = new Date();
+  const ratings = await shopSummaries(rows.map((r) => r.profile.userId));
   const shelf = rows.length ? (
     <section className="mt-8">
       <h2 className="mb-3 text-2xl font-bold">From Afta 10 vendors</h2>
@@ -50,6 +53,7 @@ export default async function HomePage() {
                 >
                   {shop.label}
                 </span>
+                <RatingChip summary={ratings.get(profile.userId)} className="mt-1 self-start" />
                 <AddToCart
                   productId={product.id}
                   name={product.name}

@@ -18,6 +18,8 @@ const WORDS: Record<string, string> = {
   password_reset: "reset their password by email code",
   master_created: "master account created",
   order_cancelled: "cancelled an order of",
+  rating_hidden: "hid a rating of",
+  rating_shown: "showed again a rating of",
 };
 
 export default async function LogPage() {

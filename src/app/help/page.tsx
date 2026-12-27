@@ -3,6 +3,7 @@ import { PolicyPage, QA } from "@/components/PolicyPage";
 import { AFTER_MIDNIGHT_CENTS, BASE_DELIVERY_CENTS, SERVICE_FEE_RATE } from "@/lib/fees";
 import { formatEC } from "@/lib/money";
 import { ACCEPT_WINDOW_MINUTES, CHAT_OPEN_HOURS_AFTER, MAX_HANDOFF_ATTEMPTS } from "@/lib/orderFlow";
+import { MIN_RATINGS_TO_SHOW, RATE_WINDOW_DAYS } from "@/lib/ratingRules";
 import { SUPPORT_EMAIL } from "@/lib/site";
 
 export const metadata = { title: "Help centre", description: "How ordering, hand-off codes, chat and shop accounts work on Afta 10." };
@@ -91,6 +92,12 @@ export default function HelpPage() {
                   The chat closes {CHAT_OPEN_HOURS_AFTER} hours after the order is finished, but you can still read it.
                 </p>
               </QA>
+              <QA q="How do ratings work?">
+                <p>
+                  After an order is completed, its page asks you to rate the shop from 1 to 5 stars, with an optional note. You can change it for {RATE_WINDOW_DAYS} days.
+                  Other shoppers see only the shop&apos;s average stars, once it has {MIN_RATINGS_TO_SHOW} ratings. Your note goes only to the shop and Afta 10.
+                </p>
+              </QA>
             </>
           ),
         },
@@ -135,6 +142,12 @@ export default function HelpPage() {
               </QA>
               <QA q="What can I see about shoppers?">
                 <p>Their first name and order. For deliveries, you see the address only while you&apos;re preparing or delivering the order.</p>
+              </QA>
+              <QA q="Where do I see my ratings?">
+                <p>
+                  In your shop account, open &quot;Ratings&quot;: your average, how many of each star, and shoppers&apos; notes. Shoppers see your stars once you have{" "}
+                  {MIN_RATINGS_TO_SHOW} ratings. Afta 10 may hide a rating that is abusive or clearly unfair.
+                </p>
               </QA>
             </>
           ),

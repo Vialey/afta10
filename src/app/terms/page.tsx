@@ -78,7 +78,7 @@ export default function TermsPage() {
           body: (
             <ul className="list-disc pl-6">
               <li>Keep all contact about orders in the order chat. Don&apos;t arrange deals, payments or contact outside Afta 10. Contact details in chat are hidden automatically.</li>
-              <li>No threats, harassment, hate, scams or misleading messages.</li>
+              <li>No threats, harassment, hate, scams or misleading messages, including in ratings. Rate only orders you really received.</li>
               <li>Don&apos;t try to break, overload or misuse the website, or use other people&apos;s accounts.</li>
             </ul>
           ),
@@ -90,6 +90,7 @@ export default function TermsPage() {
             <ul className="list-disc pl-6">
               <li>Hide or remove listings, cancel orders, and pause, block or close accounts that break these rules or put people at risk.</li>
               <li>Read order chats to keep people safe and sort out problems (see the <Link href="/privacy" className="underline">Privacy notice</Link>).</li>
+              <li>Hide ratings that are abusive, clearly unfair or not about a real order. Hidden ratings don&apos;t count in a shop&apos;s stars.</li>
               <li>Change the website and these terms. If we make important changes, we&apos;ll tell you before they apply.</li>
             </ul>
           ),

@@ -279,3 +279,33 @@ export const rateLimits = sqliteTable(
   },
   (t) => [index("rate_limits_expires_idx").on(t.expiresAt)],
 );
+
+/**
+ * A shopper's rating of a shop for one completed order (one per order). Only the stars count in the shop's public
+ * average; the note is private to the shop and staff. `note` is the filtered text; `noteOriginal` (only when something
+ * was hidden) is for staff. Staff can hide a rating (`hidden`, with a reason in the activity log): it then counts nowhere.
+ */
+export const ratings = sqliteTable(
+  "ratings",
+  {
+    id: id(),
+    orderId: text("order_id")
+      .notNull()
+      .unique()
+      .references(() => orders.id),
+    vendorId: text("vendor_id")
+      .notNull()
+      .references(() => users.id),
+    customerId: text("customer_id")
+      .notNull()
+      .references(() => users.id),
+    stars: integer("stars").notNull(),
+    note: text("note"),
+    noteOriginal: text("note_original"),
+    flagged: integer("flagged", { mode: "boolean" }).notNull().default(false),
+    hidden: integer("hidden", { mode: "boolean" }).notNull().default(false),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (t) => [index("ratings_vendor_idx").on(t.vendorId, t.createdAt), index("ratings_created_idx").on(t.createdAt)],
+);
