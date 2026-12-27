@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { afterSignIn } from "@/lib/auth/destination";
 import type { FormState } from "@/components/forms";
 import { hitFromConnection } from "@/lib/rateLimit";
 import { db, products, vendorProfiles } from "@/db";
@@ -61,10 +62,11 @@ export async function signupVendor(_: FormState, f: FormData): Promise<FormState
 export async function loginVendor(_: FormState, f: FormData): Promise<FormState> {
   const limit = await hitFromConnection("signin");
   if (!limit.ok) return { error: limit.message, values: { email: str(f, "email") } };
-  const result = await signIn(str(f, "email"), str(f, "password"), ["vendor"]);
+  // Shopper accounts are accepted here too and sent to the shopper account (see src/lib/auth/destination.ts).
+  const result = await signIn(str(f, "email"), str(f, "password"), ["vendor", "customer"]);
   if (!result.ok) return { error: result.message };
   await startSession(result.user.id);
-  redirect(result.user.emailVerifiedAt ? "/vendor-account" : "/vendor-account/verify");
+  redirect(afterSignIn(result.user));
 }
 
 export async function verifyEmail(_: FormState, f: FormData): Promise<FormState> {
