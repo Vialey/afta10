@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { and, count, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { afterSignIn } from "@/lib/auth/destination";
 import type { FormState } from "@/components/forms";
 import { hitFromConnection } from "@/lib/rateLimit";
 import { addresses, customerProfiles, db, users } from "@/db";
@@ -46,13 +47,11 @@ export async function signupCustomer(_: FormState, f: FormData): Promise<FormSta
 export async function loginCustomer(_: FormState, f: FormData): Promise<FormState> {
   const limit = await hitFromConnection("signin");
   if (!limit.ok) return { error: limit.message, values: { email: str(f, "email") } };
-  const result = await signIn(str(f, "email"), str(f, "password"), ["customer"]);
+  // Shop accounts are accepted here too and sent to the shop account (see src/lib/auth/destination.ts).
+  const result = await signIn(str(f, "email"), str(f, "password"), ["customer", "vendor"]);
   if (!result.ok) return { error: result.message };
   await startSession(result.user.id);
-  // Only our own pages: a path starting with one "/" (never "//", which could lead to another website).
-  const next = str(f, "next");
-  const safeNext = /^\/(?![/\\])/.test(next) ? next : "/account";
-  redirect(result.user.emailVerifiedAt ? safeNext : "/account/verify");
+  redirect(afterSignIn(result.user, str(f, "next")));
 }
 
 export async function verifyCustomerEmail(_: FormState, f: FormData): Promise<FormState> {

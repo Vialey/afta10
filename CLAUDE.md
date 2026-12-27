@@ -33,6 +33,8 @@ Two layers live side by side:
   business street address (private) and area (public); products with photo upload and background colour from
   `src/lib/palette.ts`; store colour and logo; sales dashboard with date-range picker, presets, daily and by-hour charts,
   top products (`src/lib/stats.ts`). New vendors are **pending** until staff approve them; pending stores are hidden.
+- **Sign-in pages:** `/account/login` and `/vendor-account/login` both accept shopper and shop accounts and send each to its
+  own account (`afterSignIn` in `src/lib/auth/destination.ts`); staff only at `/admin/login`.
 - **Shopper account** (`/account/...`): sign-up (name, email, password, email code), sign-in, forgot/change password, details
   with optional phone (`normalisePhone`, not SMS-verified yet) and saved delivery addresses (`customer_profiles`, `addresses`;
   private to the shopper and staff). Loaded with `requireCustomer` / `loadCustomer` (`src/lib/customer.ts`). The header asks
@@ -90,8 +92,8 @@ Two layers live side by side:
   nothing else, so prices, orders and private pages always come from the server. `AppSetup` (root layout) registers it in
   production; `InstallApp` card (shop account frame, `/orders`) offers Chrome's install prompt or iPhone steps, hides once
   installed or after "No thanks".
-- **Phone notifications** (Dec 27, 2026; `src/lib/push.ts`, wording in `src/lib/pushMessages.ts`, `/api/push`, `PushToggle`,
-  `public/sw.js` push handler, tested): Web Push via the `web-push` library, free. Shops: new order, cancelled, new message;
+- **Phone notifications** (Dec 27, 2026; `src/lib/push.ts`, wording in `src/lib/pushMessages.ts`, `/api/push`, `PushToggle` on `/orders`,
+  `/account` and the shop frame, `public/sw.js` push handler, tested): Web Push via the `web-push` library, free. Shops: new order, cancelled, new message;
   shoppers: accepted, ready, cancelled, new message (chat at most 1 per order per 2 min). Lock-screen text is the order number
   only. Devices (`push_subscriptions`) are tied to the sign-in session: sign-out, password change/reset and blocking remove
   them; dead devices (404/410) are forgotten; 5 s send timeout so orders never wait. Signing keys are made by the site and
@@ -146,7 +148,7 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 - Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS 4. Customer site, vendor dashboard and admin live in one app.
 - Drizzle ORM + libsql (SQLite locally). Own session-based auth (no Auth.js yet); Google sign-in for customers still to add.
 - Planned: Meilisearch behind a `SearchService` interface; SMS phone verification; real email, payment and ID-check providers.
-- Tests: Vitest (`npm test`) for logic in `src/lib` (146 tests). Add Playwright for the main flows.
+- Tests: Vitest (`npm test`) for logic in `src/lib` (149 tests). Add Playwright for the main flows.
 
 ## Non-negotiable rules
 

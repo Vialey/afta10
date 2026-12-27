@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { PushToggle } from "@/components/PushToggle";
 import { currentUser } from "@/lib/auth/session";
 import { loadCustomer } from "@/lib/customer";
 import { logoutCustomer } from "./actions";
@@ -58,6 +59,8 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       <Link href="/orders" className={`${card} flex min-h-11 items-center justify-between font-semibold hover:border-night`}>
         Your orders <span aria-hidden>→</span>
       </Link>
+
+      <PushToggle className="mb-4" />
 
       <section className={card}>
         <h2 className="mb-3 text-lg font-bold">Your details</h2>
