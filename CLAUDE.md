@@ -111,11 +111,16 @@ Two layers live side by side:
   Vercel Blob store on the live site (`photoStoreConnected()`: `BLOB_READ_WRITE_TOKEN` plus the permanent database), otherwise in
   `storage/uploads/` (or `/tmp` on Vercel). Replaced photos and logos are deleted (`deleteImage`).
 - Scripts: `npm run setup` (migrate + demo data), `npm run master:create`, `npm run db:generate` after schema changes.
-- **Vercel previews** (`VERCEL_ENV=preview`, no `DATABASE_URL`): `src/instrumentation.ts` creates a temporary database in `/tmp`
-  and loads the demo accounts (`src/db/seed.ts`) when a server starts; uploads go to `/tmp` too; email codes show on screen.
-  Data resets whenever Vercel starts a new server.
+- **Vercel previews** (`VERCEL_ENV=preview`): use ONLY their own shared test database, connected in Vercel with the prefix
+  `PREVIEW_TURSO` (`PREVIEW_TURSO_DATABASE_URL`/`PREVIEW_TURSO_AUTH_TOKEN`, `previewDatabase()` in `src/lib/env.ts`); the live
+  `TURSO_*`/`DATABASE_*` settings are never read on previews, even though Vercel shares them with Preview, and a test address
+  equal to the live one is refused. Migrations run at the preview build; `src/instrumentation.ts` adds missing demo accounts.
+  The master sees "Reset test data" on `/admin` (`resetTestDatabase` in `src/lib/testDatabase.ts`, preview + test database
+  only; empties every table but `__drizzle_migrations`, reloads demo accounts). Uploads on previews stay in `/tmp` (never the
+  live photo store), so test photos can go missing. Without the test database, previews fall back to a temporary database
+  in `/tmp` per server (sign-ins lost between servers). Email codes show on screen.
 - **Permanent database** (`TURSO_DATABASE_URL`/`TURSO_AUTH_TOKEN` or `DATABASE_URL`/`DATABASE_AUTH_TOKEN`, read through
-  `configuredDatabase()` in `src/lib/env.ts`; previews ignore it unless `PREVIEW_HAS_OWN_DATABASE=true`, so they never touch the live database): migrations run before every Vercel build (`vercel.json` → `npm run vercel-build`);
+  `configuredDatabase()` in `src/lib/env.ts`; previews never read it (they use `PREVIEW_TURSO_*` only)): migrations run before every Vercel build (`vercel.json` → `npm run vercel-build`);
   `src/instrumentation.ts` only adds missing accounts (master and sample vendor from Vercel env vars on production, demo accounts
   on previews). Sign-up codes show on screen until real email is on (`showEmailCodesOnScreen`).
 - **Live site test mode** (production, no permanent database): same temporary database, but only the master from `MASTER_EMAIL`/
@@ -148,7 +153,7 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 - Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS 4. Customer site, vendor dashboard and admin live in one app.
 - Drizzle ORM + libsql (SQLite locally). Own session-based auth (no Auth.js yet); Google sign-in for customers still to add.
 - Planned: Meilisearch behind a `SearchService` interface; SMS phone verification; real email, payment and ID-check providers.
-- Tests: Vitest (`npm test`) for logic in `src/lib` (149 tests). Add Playwright for the main flows.
+- Tests: Vitest (`npm test`) for logic in `src/lib` (154 tests). Add Playwright for the main flows.
 
 ## Non-negotiable rules
 

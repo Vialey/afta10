@@ -12,15 +12,29 @@ export const isVercelProduction = () => process.env.VERCEL_ENV === "production";
  * Returns null when none is set: then a local file (your computer) or a temporary file (Vercel) is used.
  */
 export function configuredDatabase(): { url: string; authToken?: string } | null {
-  // Safety: preview links (unmerged changes) never touch a permanent database unless it is marked as a separate
-  // preview database. Otherwise a preview could add the public demo accounts, or run an unmerged table change,
-  // on the live site's database. Set PREVIEW_HAS_OWN_DATABASE=true (Preview only) when Preview has its own Turso database.
-  if (process.env.VERCEL_ENV === "preview" && process.env.PREVIEW_HAS_OWN_DATABASE !== "true") return null;
+  // Safety: preview links (unmerged changes) NEVER read the live database's settings (DATABASE_* / TURSO_*), even
+  // when Vercel shares them with Preview. Otherwise a preview could add the public demo accounts, or run an unmerged
+  // table change, on the live site's database. Previews use only their own test database, connected in Vercel with
+  // the prefix PREVIEW_TURSO (PREVIEW_TURSO_DATABASE_URL / PREVIEW_TURSO_AUTH_TOKEN); without it, a temporary one.
+  if (process.env.VERCEL_ENV === "preview") return previewDatabase();
   const url = (process.env.DATABASE_URL || process.env.TURSO_DATABASE_URL || "").trim();
   if (!url) return null;
   const authToken = (process.env.DATABASE_AUTH_TOKEN || process.env.TURSO_AUTH_TOKEN || "").trim() || undefined;
   return { url, authToken };
 }
+
+/** The test links' own shared database, or null. Never the live one: a live address here is refused. */
+export function previewDatabase(): { url: string; authToken?: string } | null {
+  const url = (process.env.PREVIEW_TURSO_DATABASE_URL || "").trim();
+  if (!url) return null;
+  const live = [process.env.DATABASE_URL, process.env.TURSO_DATABASE_URL].map((v) => (v || "").trim()).filter(Boolean);
+  if (live.includes(url)) return null; // the same address as the live database: treat as not set up
+  const authToken = (process.env.PREVIEW_TURSO_AUTH_TOKEN || "").trim() || undefined;
+  return { url, authToken };
+}
+
+/** A preview link with its own shared test database (sign-ins and test data survive across servers). */
+export const hasSharedTestDatabase = () => isVercelPreview() && !!previewDatabase();
 
 /**
  * Demo conveniences (showing email codes on screen, auto-loading demo accounts) are on for
@@ -60,7 +74,7 @@ export const scratchDir = () => (process.env.VERCEL ? "/tmp" : null);
  * preview links never write pictures into the live site's store; their pictures stay temporary.
  */
 export const photoStoreConnected = () =>
-  !!(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID) && !!configuredDatabase();
+  !isVercelPreview() && !!(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID) && !!configuredDatabase();
 
 /** The site's address for links in emails: the live domain on production, the preview's own address on previews. */
 export function siteUrl(): string {

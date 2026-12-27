@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { configuredDatabase, isTemporaryDatabase, showEmailCodesOnScreen } from "../env";
+import { configuredDatabase, hasSharedTestDatabase, isTemporaryDatabase, showEmailCodesOnScreen } from "../env";
 
 afterEach(() => vi.unstubAllEnvs());
-const clear = () => ["DATABASE_URL", "DATABASE_AUTH_TOKEN", "TURSO_DATABASE_URL", "TURSO_AUTH_TOKEN", "VERCEL", "VERCEL_ENV", "EMAIL_PROVIDER", "RESEND_API_KEY", "PREVIEW_HAS_OWN_DATABASE"].forEach((k) => vi.stubEnv(k, ""));
+const clear = () => ["DATABASE_URL", "DATABASE_AUTH_TOKEN", "TURSO_DATABASE_URL", "TURSO_AUTH_TOKEN", "VERCEL", "VERCEL_ENV", "EMAIL_PROVIDER", "RESEND_API_KEY", "PREVIEW_HAS_OWN_DATABASE", "PREVIEW_TURSO_DATABASE_URL", "PREVIEW_TURSO_AUTH_TOKEN"].forEach((k) => vi.stubEnv(k, ""));
 
 describe("permanent database settings", () => {
   it("uses nothing when no address is set (local file or temporary file)", () => {
@@ -40,20 +40,43 @@ describe("preview links and the live database", () => {
     expect(configuredDatabase()).toBeNull();
     expect(isTemporaryDatabase()).toBe(true);
   });
-  it("use a permanent database only when it is marked as Preview's own", () => {
+  it("never use the live settings, even with the old PREVIEW_HAS_OWN_DATABASE switch", () => {
     clear();
     vi.stubEnv("VERCEL", "1");
     vi.stubEnv("VERCEL_ENV", "preview");
-    vi.stubEnv("TURSO_DATABASE_URL", "libsql://afta10-preview.turso.io");
+    vi.stubEnv("TURSO_DATABASE_URL", "libsql://afta10-live.turso.io");
     vi.stubEnv("PREVIEW_HAS_OWN_DATABASE", "true");
-    expect(configuredDatabase()?.url).toBe("libsql://afta10-preview.turso.io");
+    expect(configuredDatabase()).toBeNull();
   });
-  it("still use it on the live site", () => {
+  it("use their own test database when it is connected with the PREVIEW_TURSO prefix", () => {
+    clear();
+    vi.stubEnv("VERCEL", "1");
+    vi.stubEnv("VERCEL_ENV", "preview");
+    vi.stubEnv("TURSO_DATABASE_URL", "libsql://afta10-live.turso.io");
+    vi.stubEnv("TURSO_AUTH_TOKEN", "live-t0ken");
+    vi.stubEnv("PREVIEW_TURSO_DATABASE_URL", "libsql://afta10-preview.turso.io");
+    vi.stubEnv("PREVIEW_TURSO_AUTH_TOKEN", "test-t0ken");
+    expect(configuredDatabase()).toEqual({ url: "libsql://afta10-preview.turso.io", authToken: "test-t0ken" });
+    expect(isTemporaryDatabase()).toBe(false);
+    expect(hasSharedTestDatabase()).toBe(true);
+  });
+  it("refuse a test database setting that points at the live database", () => {
+    clear();
+    vi.stubEnv("VERCEL", "1");
+    vi.stubEnv("VERCEL_ENV", "preview");
+    vi.stubEnv("TURSO_DATABASE_URL", "libsql://afta10-live.turso.io");
+    vi.stubEnv("PREVIEW_TURSO_DATABASE_URL", "libsql://afta10-live.turso.io");
+    expect(configuredDatabase()).toBeNull();
+    expect(hasSharedTestDatabase()).toBe(false);
+  });
+  it("still use it on the live site, never the test database", () => {
     clear();
     vi.stubEnv("VERCEL", "1");
     vi.stubEnv("VERCEL_ENV", "production");
     vi.stubEnv("TURSO_DATABASE_URL", "libsql://afta10-live.turso.io");
+    vi.stubEnv("PREVIEW_TURSO_DATABASE_URL", "libsql://afta10-preview.turso.io");
     expect(configuredDatabase()?.url).toBe("libsql://afta10-live.turso.io");
+    expect(hasSharedTestDatabase()).toBe(false);
   });
 });
 

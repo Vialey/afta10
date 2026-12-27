@@ -208,12 +208,12 @@ more than Afta 10 needs for now. Check turso.tech/pricing for the current number
      so a nearby database keeps pages fast.
    - When asked which environments to connect, tick **Production only** (untick Preview and Development).
    - Leave the environment variable prefix as suggested, so the names are `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`.
-3. **Preview database** (optional): preview links ignore the Turso settings unless Vercel also has
-   `PREVIEW_HAS_OWN_DATABASE` = `true` for **Preview only**. This is a safety rule: a preview must never add demo
-   accounts or unmerged table changes to the live database, even if the live database is accidentally connected to
-   Preview too. Without it, previews keep using a temporary demo database. To give previews their own permanent
-   database: create `afta10-preview`, connect it to **Preview only** (and the live one to **Production only**), then
-   add `PREVIEW_HAS_OWN_DATABASE=true` for Preview.
+3. **Test database for preview links** (recommended): preview links never read the live Turso settings. This is a
+   safety rule: a preview must never add demo accounts or unmerged table changes to the live database. To give previews
+   one shared database (so sign-ins survive): Storage → Create Database → Turso, name it `afta10-preview`, connect it
+   to the project for **Preview only**, and set the environment variable prefix to `PREVIEW_TURSO` (names become
+   `PREVIEW_TURSO_DATABASE_URL` and `PREVIEW_TURSO_AUTH_TOKEN`). Then redeploy a preview. Without it, previews use a
+   temporary database per server. The master can empty it with "Reset test data" on `/admin` (preview links only).
 4. **Deployments** → **⋯** on the newest one → **Redeploy**. Vercel creates the tables during the build.
 5. Sign in at `/admin/login` with your master email and password, and check `/admin`.
 
