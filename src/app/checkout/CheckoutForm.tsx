@@ -7,6 +7,7 @@ import { FulfilmentPicker } from "@/components/FulfilmentPicker";
 import { QuoteSummary } from "@/components/QuoteSummary";
 import { useQuote } from "@/components/useQuote";
 import { formatEC } from "@/lib/money";
+import { lineKey } from "@/lib/pricing";
 import { useStore } from "@/store/AppStore";
 import { placeOrder, type CheckoutState } from "./actions";
 
@@ -89,8 +90,11 @@ export function CheckoutForm({ addresses }: { addresses: Address[] }) {
               <b>{o.vendorName}</b>
               {o.problem && <p role="alert" className="my-1 rounded-lg bg-red-50 p-2 text-sm text-red-800">{o.problem}</p>}
               {o.lines.map((l) => (
-                <div key={l.productId} className="flex justify-between text-sm">
-                  <span>{l.qty} × {l.name}</span>
+                <div key={lineKey(l)} className="flex justify-between text-sm">
+                  <span>
+                    {l.qty} × {l.name}
+                    {l.label && <span className="block text-xs text-mute">{l.label}</span>}
+                  </span>
                   <span>{formatEC(l.qty * l.priceCents)}</span>
                 </div>
               ))}

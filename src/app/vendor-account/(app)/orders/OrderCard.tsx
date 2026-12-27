@@ -20,7 +20,7 @@ type Card = {
   cancelledBy: "vendor" | "customer" | "system" | "staff" | null;
   handoffLocked: boolean;
   unread: number;
-  items: { name: string; qty: number; priceCents: number }[];
+  items: { name: string; qty: number; priceCents: number; optionsLabel: string | null }[];
 };
 
 const LABEL = { placed: "New", accepted: "Preparing", ready: "Ready", completed: "Completed", cancelled: "Cancelled", refunded: "Refunded" } as const;
@@ -105,8 +105,11 @@ export function OrderCard({ order: o }: { order: Card }) {
       <ul className="my-3 border-y border-line py-2">
         {o.items.map((it, i) => (
           <li key={i} className="flex justify-between">
-            <span>{it.qty} × {it.name}</span>
-            <span>{formatEC(it.qty * it.priceCents)}</span>
+            <span>
+              {it.qty} × {it.name}
+              {it.optionsLabel && <span className="block font-semibold">→ {it.optionsLabel}</span>}
+            </span>
+            <span className="whitespace-nowrap">{formatEC(it.qty * it.priceCents)}</span>
           </li>
         ))}
         <li className="mt-1 flex justify-between font-bold">

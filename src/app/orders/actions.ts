@@ -6,7 +6,7 @@ import { requireCustomer } from "@/lib/customer";
 import { reorderLines, shopperCancel } from "@/lib/orders";
 import { rateOrder } from "@/lib/ratings";
 
-export type OrderAgainResult = { lines: { productId: string; qty: number }[]; missing: string[] } | { error: string };
+export type OrderAgainResult = { lines: { productId: string; qty: number; choices?: string[] }[]; missing: string[] } | { error: string };
 
 /** The items of one of my orders that can still be bought, for "Order again". The cart is priced fresh as usual. */
 export async function orderAgain(orderId: string): Promise<OrderAgainResult> {

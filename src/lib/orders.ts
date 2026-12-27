@@ -10,7 +10,8 @@ import { siteUrl } from "@/lib/env";
 import { ACCEPT_WINDOW_MINUTES, MAX_HANDOFF_ATTEMPTS, OPEN_STATUSES, VENDOR_REASONS, shopperCanCancel, vendorMove, type VendorAction, pickupSpotFor } from "@/lib/orderFlow";
 import { unreadCounts } from "@/lib/chat";
 import { parseDeliveryPlan } from "@/lib/delivery";
-import { cleanBasket, priceBasket, type PricedProduct, type Quote } from "@/lib/pricing";
+import { parseOptions, resolveChoices } from "@/lib/productOptions";
+import { cleanBasket, priceBasket, type BasketLine, type PricedProduct, type Quote } from "@/lib/pricing";
 import { availability, shopSettings } from "@/lib/shopHours";
 import { emailProvider, EmailSendError } from "@/lib/providers/email";
 import type { Fulfilment } from "@/lib/types";
@@ -51,6 +52,7 @@ async function loadProducts(ids: string[], at: Date): Promise<Map<string, Priced
           shopLabel: shop.label,
           offers: shop.offers,
           delivery: parseDeliveryPlan(profile.deliveryPlan),
+          options: parseOptions(p.options),
         },
       ];
     }),
@@ -116,7 +118,7 @@ export async function placeOrders(
         handoffCode: String(randomInt(1000, 10000)),
         payment: "pretend",
       });
-      await tx.insert(orderItems).values(o.lines.map((l) => ({ id: randomUUID(), orderId, productId: l.productId, name: l.name, qty: l.qty, priceCents: l.priceCents })));
+      await tx.insert(orderItems).values(o.lines.map((l) => ({ id: randomUUID(), orderId, productId: l.productId, name: l.name, qty: l.qty, priceCents: l.priceCents, optionsLabel: l.label, choiceIds: l.choices.length ? JSON.stringify(l.choices) : null })));
     }
   });
   for (const [i, o] of quote.orders.entries()) {
@@ -249,7 +251,7 @@ export async function vendorOrders(vendorId: string, now = new Date()) {
       cancelledBy: o.cancelledBy,
       handoffLocked: o.handoffAttempts >= MAX_HANDOFF_ATTEMPTS,
       unread: unread.get(o.id) ?? 0,
-      items: items.filter((i) => i.orderId === o.id).map(({ name, qty, priceCents }) => ({ name, qty, priceCents })),
+      items: items.filter((i) => i.orderId === o.id).map(({ name, qty, priceCents, optionsLabel }) => ({ name, qty, priceCents, optionsLabel })),
     };
   };
   return { open: open.map(view), finished: finished.map(view) };
@@ -271,18 +273,31 @@ export async function customerOrders(customerId: string) {
  * "Order again": the items of one of this shopper's orders that can still be bought (product listed and in stock, shop
  * approved and active), as cart lines, plus the names of those that can't. Prices are not copied: the cart is priced fresh.
  */
-export async function reorderLines(customerId: string, orderId: string): Promise<{ lines: { productId: string; qty: number }[]; missing: string[] } | null> {
+export async function reorderLines(customerId: string, orderId: string): Promise<{ lines: BasketLine[]; missing: string[] } | null> {
   const own = await db.select({ id: orders.id }).from(orders).where(and(eq(orders.id, orderId), eq(orders.customerId, customerId))).get();
   if (!own) return null;
   const items = await db.select().from(orderItems).where(eq(orderItems.orderId, orderId)).all();
   const now = await loadProducts(items.flatMap((i) => (i.productId ? [i.productId] : [])), new Date());
-  const lines: { productId: string; qty: number }[] = [];
+  const lines: BasketLine[] = [];
   const missing: string[] = [];
   for (const it of items) {
-    if (it.productId && now.get(it.productId)?.available) lines.push({ productId: it.productId, qty: it.qty });
-    else missing.push(it.name);
+    const p = it.productId ? now.get(it.productId) : undefined;
+    const choices = readChoiceIds(it.choiceIds);
+    const shown = it.optionsLabel ? `${it.name} (${it.optionsLabel})` : it.name;
+    if (!p?.available) missing.push(shown);
+    else if (!resolveChoices(p.options ?? [], choices).ok) missing.push(`${shown}: its choices changed`);
+    else lines.push(choices.length ? { productId: p.id, qty: it.qty, choices } : { productId: p.id, qty: it.qty });
   }
   return { lines: cleanBasket(lines), missing };
+}
+
+function readChoiceIds(json: string | null): string[] {
+  try {
+    const v = json ? (JSON.parse(json) as unknown) : [];
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
 }
 
 /** One order, only if it belongs to this shopper. */

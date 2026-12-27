@@ -44,6 +44,9 @@ export default function HelpPage() {
               <QA q="Can I cancel?">
                 <p>Yes, from your order page, until the shop accepts. After that, message the shop in the order chat, or contact us.</p>
               </QA>
+              <QA q="How do I choose a size or extras?">
+                <p>If a product has choices, its button says <b>Choose options</b>. Pick what you want and the price updates before you add it. The same item with different choices sits on its own line in your cart, and the shop sees your choices on the order.</p>
+              </QA>
               <QA q="How do I order the same thing again?">
                 <p>Open the finished order from Orders and tap <b>Order again</b>. The items go back in your cart at today&apos;s prices, so you can check everything before ordering. Anything sold out or no longer sold is left out, and the page tells you which.</p>
               </QA>

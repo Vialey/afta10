@@ -34,7 +34,7 @@ describe("priceBasket", () => {
   });
   it("leaves out products that are gone or unknown", () => {
     const q = priceBasket([{ productId: "gone", qty: 1 }, { productId: "nope", qty: 1 }, { productId: "b", qty: 1 }], catalogue, "pickup", evening);
-    expect(q.unavailable).toEqual([{ productId: "gone", name: "Item gone" }, { productId: "nope", name: null }]);
+    expect(q.unavailable).toEqual([{ productId: "gone", choices: [], name: "Item gone" }, { productId: "nope", choices: [], name: null }]);
     expect(q.orders).toHaveLength(1);
   });
   it("refuses more than five shops at once", () => {

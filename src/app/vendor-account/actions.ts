@@ -1,6 +1,7 @@
 "use server";
 
 // Server actions for the vendor account. Every action checks the signed-in user on the server.
+import { checkOptionsForm, readRawGroups } from "@/lib/productOptions";
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -133,7 +134,10 @@ export async function saveProduct(_: FormState, f: FormData): Promise<FormState>
     color: str(f, "color"),
   });
   const values = { name: str(f, "name"), description: str(f, "description"), category: str(f, "category"), price: str(f, "price"), color: str(f, "color"), inStock: f.get("inStock") === "on" ? "on" : "" };
-  if (Object.keys(errors).length) return { fieldErrors: errors, error: "Please fix the highlighted fields.", values };
+  const choices = checkOptionsForm(readRawGroups(str(f, "options")), () => randomUUID().replace(/-/g, "").slice(0, 10));
+  const fieldErrors: Record<string, string> = { ...errors };
+  if ("error" in choices) fieldErrors.options = choices.error;
+  if (Object.keys(fieldErrors).length) return { fieldErrors, error: "Please fix the highlighted fields.", values };
 
   let photoPath: string | undefined;
   const photo = f.get("photo");
@@ -150,6 +154,7 @@ export async function saveProduct(_: FormState, f: FormData): Promise<FormState>
     priceCents,
     color: str(f, "color") === "store" ? null : str(f, "color") || null,
     inStock: f.get("inStock") === "on",
+    options: "groups" in choices && choices.groups.length ? JSON.stringify(choices.groups) : null,
     ...(photoPath ? { photoPath } : {}),
   };
 

@@ -8,11 +8,13 @@ import { filterMessage } from "@/lib/chatFilter";
 import type { CartLine } from "@/lib/fees";
 import { atLocalTime } from "@/lib/hours";
 import type { SavedCard } from "@/lib/providers";
+import { lineKey } from "@/lib/pricing";
 import type { ChatMessage, Fulfilment, Order, OrderStatus } from "@/lib/types";
 
 interface State {
   /** Real vendor products in the cart: ids and amounts only. Prices always come from the server. */
-  basket: { productId: string; qty: number }[];
+  /** choices: ids of the product choices ticked (size, extras…), sorted. */
+  basket: { productId: string; qty: number; choices?: string[] }[];
   /** Old sample-shop cart (sample shops can't be ordered from any more). Kept so old saved data still loads. */
   cart: CartLine[];
   fulfilment: Fulfilment;
@@ -86,22 +88,28 @@ function useStoreValue() {
     [patch],
   );
 
-  /** Add (or with a negative amount, remove) a real product. Amounts are capped at 20; the server checks again. */
+  /**
+   * Add (or with a negative amount, remove) a real product with the choices ticked. The same product with other choices
+   * is its own line. Amounts are capped at 20; the server checks everything again.
+   */
   const addToBasket = useCallback(
-    (productId: string, qty = 1) =>
+    (productId: string, qty = 1, choices: string[] = []) =>
       patch((s) => {
-        const line = s.basket.find((l) => l.productId === productId);
+        const picked = [...new Set(choices)].sort();
+        const key = lineKey({ productId, choices: picked });
+        const line = s.basket.find((l) => lineKey(l) === key);
         const basket = line
-          ? s.basket.map((l) => (l.productId === productId ? { ...l, qty: Math.min(20, l.qty + qty) } : l)).filter((l) => l.qty > 0)
+          ? s.basket.map((l) => (lineKey(l) === key ? { ...l, qty: Math.min(20, l.qty + qty) } : l)).filter((l) => l.qty > 0)
           : qty > 0
-            ? [...s.basket, { productId, qty: Math.min(20, qty) }]
+            ? [...s.basket, picked.length ? { productId, qty: Math.min(20, qty), choices: picked } : { productId, qty: Math.min(20, qty) }]
             : s.basket;
         return { basket };
       }),
     [patch],
   );
 
-  const removeFromBasket = useCallback((productId: string) => patch((s) => ({ basket: s.basket.filter((l) => l.productId !== productId) })), [patch]);
+  /** Removes one cart line, by lineKey (product id plus its choices). */
+  const removeFromBasket = useCallback((key: string) => patch((s) => ({ basket: s.basket.filter((l) => lineKey(l) !== key) })), [patch]);
   const clearBasket = useCallback(() => patch({ basket: [] }), [patch]);
 
   const setOrderStatus = useCallback(

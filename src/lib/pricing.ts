@@ -3,6 +3,7 @@
 // Fee amounts are PLACEHOLDERS until the founder confirms pricing (see docs/DECISIONS.md).
 import { DEFAULT_PLAN, deliveryFee, type DeliveryPlan } from "./delivery";
 import { SERVICE_FEE_RATE } from "./fees";
+import { resolveChoices, type OptionGroup } from "./productOptions";
 import type { Fulfilment } from "./types";
 
 export const MAX_QTY = 20;
@@ -12,6 +13,13 @@ export const MAX_VENDORS = 5;
 export interface BasketLine {
   productId: string;
   qty: number;
+  /** Ids of the product choices ticked (size, extras…), sorted. Missing or empty for products without choices. */
+  choices?: string[];
+}
+
+/** One cart line per product AND set of choices: "Roti, Large" and "Roti, Small" are separate lines. */
+export function lineKey(l: { productId: string; choices?: readonly string[] }): string {
+  return l.choices?.length ? `${l.productId}|${[...l.choices].sort().join(",")}` : l.productId;
 }
 
 /** What the server knows about a product right now. `available` is false if it is archived, out of stock or the store isn't live. */
@@ -28,12 +36,15 @@ export interface PricedProduct {
   offers: Fulfilment[];
   /** Where the shop delivers and its fees (DEFAULT_PLAN if it never chose). */
   delivery?: DeliveryPlan;
+  /** The product's choices (size, extras…), if any. */
+  options?: OptionGroup[];
 }
 
 export interface VendorQuote {
   vendorId: string;
   vendorName: string;
-  lines: { productId: string; name: string; qty: number; priceCents: number }[];
+  /** priceCents is per item, choices included. label lists the choices ("Large, Goat"), or null. */
+  lines: { productId: string; choices: string[]; label: string | null; name: string; qty: number; priceCents: number }[];
   subtotalCents: number;
   deliveryFeeCents: number;
   /** True when no address is chosen yet and the shop charges by area: the fee shown is its lowest ("from"). */
@@ -49,25 +60,29 @@ export interface VendorQuote {
 export interface Quote {
   orders: VendorQuote[];
   /** Basket lines that can't be ordered right now (removed from the totals). */
-  unavailable: { productId: string; name: string | null }[];
+  unavailable: { productId: string; choices: string[]; name: string | null; reason?: string }[];
   totalCents: number;
   /** A problem that stops checkout, e.g. too many shops in one order. */
   problem: string | null;
 }
 
-/** Joins repeated products, drops nonsense, caps quantities. */
+/** Joins repeated lines (same product and choices), drops nonsense, caps quantities. */
 export function cleanBasket(lines: unknown): BasketLine[] {
   if (!Array.isArray(lines)) return [];
-  const merged = new Map<string, number>();
+  const merged = new Map<string, BasketLine>();
   for (const l of lines) {
     if (!l || typeof l !== "object") continue;
-    const { productId, qty } = l as Record<string, unknown>;
+    const { productId, qty, choices } = l as Record<string, unknown>;
     if (typeof productId !== "string" || !/^[\w-]{1,64}$/.test(productId)) continue;
     const n = typeof qty === "number" && Number.isInteger(qty) ? qty : 0;
     if (n < 1) continue;
-    merged.set(productId, Math.min(MAX_QTY, (merged.get(productId) ?? 0) + n));
+    const picked = Array.isArray(choices) ? [...new Set(choices.filter((c): c is string => typeof c === "string" && /^[a-z0-9]{4,16}$/.test(c)))].slice(0, 40).sort() : [];
+    const line: BasketLine = picked.length ? { productId, qty: n, choices: picked } : { productId, qty: n };
+    const key = lineKey(line);
+    const before = merged.get(key);
+    merged.set(key, { ...line, qty: Math.min(MAX_QTY, (before?.qty ?? 0) + n) });
   }
-  return [...merged.entries()].slice(0, MAX_LINES).map(([productId, qty]) => ({ productId, qty }));
+  return [...merged.values()].slice(0, MAX_LINES);
 }
 
 /**
@@ -80,10 +95,17 @@ export function priceBasket(lines: BasketLine[], products: Map<string, PricedPro
   const unavailable: Quote["unavailable"] = [];
   for (const line of lines) {
     const p = products.get(line.productId);
+    const chosen = line.choices ?? [];
     if (!p || !p.available) {
-      unavailable.push({ productId: line.productId, name: p?.name ?? null });
+      unavailable.push({ productId: line.productId, choices: chosen, name: p?.name ?? null });
       continue;
     }
+    const picked = resolveChoices(p.options ?? [], chosen);
+    if (!picked.ok) {
+      unavailable.push({ productId: line.productId, choices: chosen, name: p.name, reason: picked.reason });
+      continue;
+    }
+    const unitCents = p.priceCents + picked.extraCents;
     const shopProblem = !p.shopOpen
       ? p.shopLabel
       : !p.offers.includes(fulfilment)
@@ -93,8 +115,8 @@ export function priceBasket(lines: BasketLine[], products: Map<string, PricedPro
         : null;
     const q = byVendor.get(p.vendorId) ?? { vendorId: p.vendorId, vendorName: p.vendorName, lines: [], subtotalCents: 0, deliveryFeeCents: 0, deliveryFeeFrom: false, deliveryRefused: false, serviceFeeCents: 0, totalCents: 0, problem: shopProblem };
     plans.set(p.vendorId, p.delivery ?? DEFAULT_PLAN);
-    q.lines.push({ productId: p.id, name: p.name, qty: line.qty, priceCents: p.priceCents });
-    q.subtotalCents += p.priceCents * line.qty;
+    q.lines.push({ productId: p.id, choices: chosen, label: picked.label, name: p.name, qty: line.qty, priceCents: unitCents });
+    q.subtotalCents += unitCents * line.qty;
     byVendor.set(p.vendorId, q);
   }
   const orders = [...byVendor.values()].map((q) => {

@@ -6,7 +6,7 @@ import type { Fulfilment } from "@/lib/types";
 
 /** Asks the server to price the cart whenever it changes. `null` while loading. */
 /** area: the chosen delivery address's town or district (checkout); leave it out on the cart page. */
-export function useQuote(basket: { productId: string; qty: number }[], fulfilment: Fulfilment, ready: boolean, refresh = 0, area?: string) {
+export function useQuote(basket: { productId: string; qty: number; choices?: string[] }[], fulfilment: Fulfilment, ready: boolean, refresh = 0, area?: string) {
   const [quote, setQuote] = useState<Quote | null>(null);
   const [failed, setFailed] = useState(false);
   const key = JSON.stringify(basket) + fulfilment + refresh + (area ?? "\u0000");

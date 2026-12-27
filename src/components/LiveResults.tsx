@@ -20,7 +20,7 @@ export function liveCards(results: LiveResult[], ratings: Map<string, RatingSumm
       <ProductTile product={product} storeColor={profile.storeColor}>
         <span className={`mt-1 self-start rounded-full px-2.5 py-0.5 text-xs font-semibold ${shop.open ? "bg-ok-bg text-ok" : "bg-line/60 text-mute"}`}>{shop.label}</span>
         <RatingChip summary={ratings.get(profile.userId)} className="mt-1 self-start" />
-        <AddToCart productId={product.id} name={product.name} disabled={!product.inStock} closed={!shop.open} />
+        <AddToCart productId={product.id} name={product.name} disabled={!product.inStock} closed={!shop.open} options={product.options} priceCents={product.priceCents} />
         <Link href={`/store/${profile.userId}`} className="mt-2 inline-flex min-h-11 items-center justify-center rounded-lg border border-line text-sm font-semibold hover:bg-paper">
           {profile.businessName}
         </Link>

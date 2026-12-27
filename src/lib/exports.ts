@@ -130,6 +130,7 @@ export async function buildDownload(
         .select({
           orderId: orderItems.orderId,
           name: orderItems.name,
+          label: orderItems.optionsLabel,
           qty: orderItems.qty,
         })
         .from(orderItems)
@@ -145,7 +146,7 @@ export async function buildDownload(
     for (const it of items)
       byOrder.set(it.orderId, [
         ...(byOrder.get(it.orderId) ?? []),
-        `${it.qty} × ${it.name}`,
+        `${it.qty} × ${it.name}${it.label ? ` (${it.label})` : ""}`,
       ]);
     const names = new Map(people.map((p) => [p.id, firstName(p.name)]));
     header = [

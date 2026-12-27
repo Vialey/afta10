@@ -129,6 +129,8 @@ export const products = sqliteTable(
     photoPath: text("photo_path"),
     inStock: integer("in_stock", { mode: "boolean" }).notNull().default(true),
     archived: integer("archived", { mode: "boolean" }).notNull().default(false),
+    /** Choices like size and extras: JSON of OptionGroup[] (src/lib/productOptions.ts), or null for none. */
+    options: text("options"),
     createdAt: createdAt(),
   },
   (t) => [index("products_vendor_idx").on(t.vendorId)],
@@ -210,7 +212,12 @@ export const orderItems = sqliteTable("order_items", {
   productId: text("product_id"),
   name: text("name").notNull(),
   qty: integer("qty").notNull(),
+  /** Per item, choices included. */
   priceCents: integer("price_cents").notNull(),
+  /** Copy of the choices made, as shown ("Large, Goat, Cheese"), so later menu edits don't change old orders. */
+  optionsLabel: text("options_label"),
+  /** The choice ids, JSON array, for "Order again". */
+  choiceIds: text("choice_ids"),
 });
 
 export const sessions = sqliteTable("sessions", {
