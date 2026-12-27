@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { InstallApp } from "@/components/AppInstall";
 import { OrderAlertBar, OrderAlertProvider, OrdersNavLink } from "@/components/OrderAlert";
 import { swatch } from "@/lib/palette";
 import { loadVendor } from "@/lib/vendor";
@@ -49,6 +50,7 @@ export default async function VendorAccountLayout({ children }: { children: Reac
         </nav>
       </section>
       {profile.approval === "approved" && <OrderAlertBar />}
+      <InstallApp forShops className="mb-6" />
       {profile.approval !== "approved" && (
         <p role="status" className="mb-6 rounded-xl border border-sun bg-cream p-4">
           {profile.approval === "pending"

@@ -1,3 +1,4 @@
+import { InstallApp } from "@/components/AppInstall";
 import Link from "next/link";
 import { requireCustomer } from "@/lib/customer";
 import { formatEC } from "@/lib/money";
@@ -20,6 +21,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   return (
     <div className="mx-auto max-w-3xl">
       <h1 className="mb-4 text-3xl font-extrabold">Your orders</h1>
+      <InstallApp className="mb-4" />
       {justPlaced.length > 0 && (
         <div role="status" className="mb-4 rounded-xl bg-ok-bg p-4 text-ok">
           <ClearCart />
