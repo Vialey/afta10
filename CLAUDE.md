@@ -88,6 +88,12 @@ Two layers live side by side:
   (`AreaSelect`, `canonicalArea`; old typed areas still work for "everywhere" shops). `priceBasket(..., area)`: no area yet =
   lowest fee shown as "from" (cart); at checkout the chosen address's area gives the exact fee or a refusal (`deliveryRefused`);
   `placeOrders` reads the area from the shopper's saved address, never from the browser. Store pages show "Delivers to…".
+- **Small polish** (Dec 27, 2026): shops tap "Mark sold out" / "Back in stock" on the Products list (`setInStock`, own
+  products only). Finished orders show "Order again" (`reorderLines` in `src/lib/orders.ts`: own order only, only items still
+  available; the cart is priced fresh). The master's "Download data" page (`/admin/downloads`, files from
+  `/admin/download/[kind]`, builders in `src/lib/exports.ts`, CSV rules in `src/lib/csv.ts`, tested): shops, products, orders,
+  ratings; master only, each download in the activity log. Never put passwords, codes, hand-off codes, shoppers' addresses or
+  surnames, or unfiltered text in a download; cells starting with = + - @ are escaped so they can't run as formulas.
 - Public vendor store: `/store/[id]` (only approved + active). Home page shows a shelf of approved vendors' products.
 - **Real search** (`src/lib/liveSearch.ts`, tested): `/search`, category pages and the header suggestions (`/api/suggest`) include
   real products from approved, active shops (listed and in stock), scored in memory with the sample search rules (`scoreText`,
@@ -165,7 +171,7 @@ Fonts: Archivo (headings), Inter (body). Keep text contrast at least 4.5:1. Touc
 - Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS 4. Customer site, vendor dashboard and admin live in one app.
 - Drizzle ORM + libsql (SQLite locally). Own session-based auth (no Auth.js yet); Google sign-in for customers still to add.
 - Planned: Meilisearch behind a `SearchService` interface; SMS phone verification; real email, payment and ID-check providers.
-- Tests: Vitest (`npm test`) for logic in `src/lib` (168 tests). Add Playwright for the main flows.
+- Tests: Vitest (`npm test`) for logic in `src/lib` (175 tests). Add Playwright for the main flows.
 
 ## Non-negotiable rules
 

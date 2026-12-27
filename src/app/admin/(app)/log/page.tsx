@@ -20,6 +20,7 @@ const WORDS: Record<string, string> = {
   order_cancelled: "cancelled an order of",
   rating_hidden: "hid a rating of",
   rating_shown: "showed again a rating of",
+  data_download: "downloaded data",
 };
 
 export default async function LogPage() {

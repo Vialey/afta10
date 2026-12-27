@@ -186,6 +186,18 @@ export async function archiveProduct(f: FormData) {
   revalidatePath("/vendor-account/products");
 }
 
+/** One-tap "Sold out" / "Back in stock" from the products list. Only the shop's own, not-removed products. */
+export async function setInStock(f: FormData) {
+  const user = await requireVerifiedVendor();
+  await db
+    .update(products)
+    .set({ inStock: str(f, "inStock") === "true" })
+    .where(and(eq(products.id, str(f, "id")), eq(products.vendorId, user.id), eq(products.archived, false)));
+  revalidatePath("/vendor-account/products");
+  revalidatePath(`/store/${user.id}`);
+  revalidatePath("/");
+}
+
 export async function updateStore(_: FormState, f: FormData): Promise<FormState> {
   const user = await requireVerifiedVendor();
   const color = str(f, "storeColor");

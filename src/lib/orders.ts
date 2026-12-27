@@ -267,6 +267,24 @@ export async function customerOrders(customerId: string) {
     .all();
 }
 
+/**
+ * "Order again": the items of one of this shopper's orders that can still be bought (product listed and in stock, shop
+ * approved and active), as cart lines, plus the names of those that can't. Prices are not copied: the cart is priced fresh.
+ */
+export async function reorderLines(customerId: string, orderId: string): Promise<{ lines: { productId: string; qty: number }[]; missing: string[] } | null> {
+  const own = await db.select({ id: orders.id }).from(orders).where(and(eq(orders.id, orderId), eq(orders.customerId, customerId))).get();
+  if (!own) return null;
+  const items = await db.select().from(orderItems).where(eq(orderItems.orderId, orderId)).all();
+  const now = await loadProducts(items.flatMap((i) => (i.productId ? [i.productId] : [])), new Date());
+  const lines: { productId: string; qty: number }[] = [];
+  const missing: string[] = [];
+  for (const it of items) {
+    if (it.productId && now.get(it.productId)?.available) lines.push({ productId: it.productId, qty: it.qty });
+    else missing.push(it.name);
+  }
+  return { lines: cleanBasket(lines), missing };
+}
+
 /** One order, only if it belongs to this shopper. */
 export async function customerOrder(customerId: string, orderId: string) {
   await expireStaleOrders();

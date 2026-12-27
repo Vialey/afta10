@@ -44,6 +44,9 @@ export default function HelpPage() {
               <QA q="Can I cancel?">
                 <p>Yes, from your order page, until the shop accepts. After that, message the shop in the order chat, or contact us.</p>
               </QA>
+              <QA q="How do I order the same thing again?">
+                <p>Open the finished order from Orders and tap <b>Order again</b>. The items go back in your cart at today&apos;s prices, so you can check everything before ordering. Anything sold out or no longer sold is left out, and the page tells you which.</p>
+              </QA>
               <QA q="Is payment real?">
                 <p>Not yet. While Afta 10 is being tested, payments are pretend and no money is taken. Real payments will be added before launch.</p>
               </QA>

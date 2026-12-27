@@ -3,8 +3,17 @@
 import { revalidatePath } from "next/cache";
 import type { FormState } from "@/components/forms";
 import { requireCustomer } from "@/lib/customer";
-import { shopperCancel } from "@/lib/orders";
+import { reorderLines, shopperCancel } from "@/lib/orders";
 import { rateOrder } from "@/lib/ratings";
+
+export type OrderAgainResult = { lines: { productId: string; qty: number }[]; missing: string[] } | { error: string };
+
+/** The items of one of my orders that can still be bought, for "Order again". The cart is priced fresh as usual. */
+export async function orderAgain(orderId: string): Promise<OrderAgainResult> {
+  const user = await requireCustomer();
+  const result = await reorderLines(user.id, String(orderId));
+  return result ?? { error: "That order wasn't found." };
+}
 
 export async function cancelMyOrder(_: FormState, f: FormData): Promise<FormState> {
   const user = await requireCustomer();
